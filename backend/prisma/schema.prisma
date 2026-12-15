@@ -7,3 +7,259 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum EducationStageType {
+  FUNDAMENTAL_1
+  FUNDAMENTAL_2
+  HIGH_SCHOOL
+}
+
+enum QuestionDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum AttemptMode {
+  TRAINING
+  TEST
+  GENERAL_TEST
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  COMPLETED
+  EXPIRED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  attempts         Attempt[]
+  achievements    UserAchievement[]
+  gradeBadges      UserGradeBadge[]
+}
+
+model EducationStage {
+  id        String             @id @default(cuid())
+  name      String
+  code      String             @unique
+  type      EducationStageType @unique
+  sortOrder Int
+
+  grades Grade[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Grade {
+  id        String @id @default(cuid())
+  stageId   String
+  name      String
+  code      String @unique
+  sortOrder Int
+
+  stage      EducationStage @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  subjects   GradeSubject[]
+  attempts   Attempt[]
+  gradeBadge GradeBadge?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([stageId, sortOrder])
+}
+
+model Subject {
+  id   String @id @default(cuid())
+  name String
+  code String @unique
+
+  grades GradeSubject[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attempts Attempt[]
+}
+
+model GradeSubject {
+  id        String @id @default(cuid())
+  gradeId   String
+  subjectId String
+
+  grade       Grade       @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  subject     Subject     @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  questions   Question[]
+  achievement Achievement?
+
+  createdAt DateTime @default(now())
+
+  @@unique([gradeId, subjectId])
+}
+
+model Question {
+  id              String             @id @default(cuid())
+  gradeSubjectId  String
+  statement       String             @db.Text
+  explanation     String             @db.Text
+  referenceUrl    String?
+  difficulty      QuestionDifficulty
+  timeLimitSeconds Int
+  isActive        Boolean            @default(true)
+
+  gradeSubject     GradeSubject      @relation(fields: [gradeSubjectId], references: [id], onDelete: Restrict)
+  options          AnswerOption[]
+  attemptQuestions AttemptQuestion[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([gradeSubjectId, isActive])
+}
+
+model AnswerOption {
+  id          String  @id @default(cuid())
+  questionId  String
+  text        String  @db.Text
+  isCorrect   Boolean @default(false)
+  displayOrder Int
+
+  question       Question                @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  attemptOptions AttemptQuestionOption[]
+
+  @@unique([questionId, displayOrder])
+
+  selectedInAnswers AttemptAnswer[]
+}
+
+model Attempt {
+  id              String        @id @default(cuid())
+  userId          String
+  gradeId         String
+  subjectId       String?
+  mode            AttemptMode
+  status          AttemptStatus @default(IN_PROGRESS)
+  totalQuestions  Int
+  correctAnswers  Int           @default(0)
+  scorePercentage Float         @default(0)
+  averageTimeSeconds Float?
+  durationSeconds Int?
+  startedAt       DateTime      @default(now())
+  completedAt     DateTime?
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  grade     Grade     @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  subject   Subject?  @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  questions AttemptQuestion[]
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, gradeId, mode])
+  @@index([userId, subjectId, completedAt])
+}
+
+model AttemptQuestion {
+  id                   String             @id @default(cuid())
+  attemptId            String
+  questionId           String
+  displayOrder         Int
+  questionTextSnapshot String             @db.Text
+  explanationSnapshot  String             @db.Text
+  referenceUrlSnapshot String?
+  difficultySnapshot   QuestionDifficulty
+  timeLimitSeconds     Int
+  startedAt            DateTime?
+  answeredAt           DateTime?
+  timeSpentSeconds     Int?
+
+  attempt  Attempt       @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question      @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  options  AttemptQuestionOption[]
+  answer   AttemptAnswer?
+
+  @@unique([attemptId, displayOrder])
+  @@unique([attemptId, questionId])
+}
+
+model AttemptQuestionOption {
+  id                   String  @id @default(cuid())
+  attemptQuestionId    String
+  answerOptionId       String
+  optionTextSnapshot   String  @db.Text
+  isCorrectSnapshot    Boolean
+  displayOrder         Int
+
+  attemptQuestion AttemptQuestion @relation(fields: [attemptQuestionId], references: [id], onDelete: Cascade)
+  answerOption    AnswerOption     @relation(fields: [answerOptionId], references: [id], onDelete: Restrict)
+
+  @@unique([attemptQuestionId, displayOrder])
+  @@unique([attemptQuestionId, answerOptionId])
+}
+
+model AttemptAnswer {
+  id                         String   @id @default(cuid())
+  attemptQuestionId          String   @unique
+  selectedOptionId           String?
+  selectedOptionTextSnapshot String?
+  isCorrect                  Boolean
+  answeredAt                 DateTime @default(now())
+
+  attemptQuestion AttemptQuestion @relation(fields: [attemptQuestionId], references: [id], onDelete: Cascade)
+  selectedOption  AnswerOption?   @relation(fields: [selectedOptionId], references: [id], onDelete: Restrict)
+}
+
+model Achievement {
+  id             String @id @default(cuid())
+  gradeSubjectId String @unique
+  name           String
+  description    String
+  threshold      Float  @default(70)
+
+  gradeSubject GradeSubject      @relation(fields: [gradeSubjectId], references: [id], onDelete: Restrict)
+  users        UserAchievement[]
+
+  createdAt DateTime @default(now())
+}
+
+model UserAchievement {
+  id            String   @id @default(cuid())
+  userId        String
+  achievementId String
+  achievedAt    DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, achievementId])
+}
+
+model GradeBadge {
+  id          String @id @default(cuid())
+  gradeId     String @unique
+  name        String
+  description String
+
+  grade Grade            @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  users UserGradeBadge[]
+
+  createdAt DateTime @default(now())
+}
+
+model UserGradeBadge {
+  id          String   @id @default(cuid())
+  userId      String
+  gradeBadgeId String
+  achievedAt  DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gradeBadge GradeBadge @relation(fields: [gradeBadgeId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, gradeBadgeId])
+}
