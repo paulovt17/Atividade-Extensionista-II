@@ -2,77 +2,302 @@
 .home-page {
   min-height: 100vh;
   background: #f5f7fb;
+  color: #202938;
 }
 
 .home-header {
+  min-height: 76px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 40px;
+  gap: 20px;
+  padding: 16px 6%;
   background: #263b80;
   color: #ffffff;
+}
 
-  h1 {
-    font-size: 24px;
+.home-brand,
+.home-user {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.home-brand-icon {
+  font-size: 28px;
+}
+
+.home-brand h1 {
+  font-size: 22px;
+}
+
+.home-user-name {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.home-user button {
+  padding: 10px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 8px;
+  background: transparent;
+  color: #ffffff;
+  font-weight: 600;
+  transition: background 0.2s;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.15);
   }
 
-  button {
-    padding: 10px 22px;
-    border: 1px solid rgba(255, 255, 255, 0.5);
-    border-radius: 8px;
-    background: transparent;
-    color: #ffffff;
-    font-weight: 600;
-    transition: background 0.2s;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.15);
-    }
-
-    &:disabled {
-      opacity: 0.7;
-      cursor: not-allowed;
-    }
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
   }
 }
 
-.home-content {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 60px 30px;
+.home-welcome {
+  max-width: 1200px;
+  min-height: 230px;
+  margin: 40px auto;
+  padding: 42px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  border-radius: 18px;
+  background: #e8edff;
 
   h2 {
-    margin-bottom: 16px;
-    color: #202938;
-    font-size: 30px;
+    max-width: 650px;
+    margin: 12px 0;
+    color: #263b80;
+    font-size: 32px;
+    line-height: 1.2;
   }
 
   p {
-    margin-bottom: 12px;
-    color: #64748b;
+    max-width: 600px;
+    color: #52617f;
     font-size: 16px;
     line-height: 1.6;
   }
 }
 
+.home-eyebrow {
+  color: #5368ad;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.home-welcome-icon {
+  font-size: 90px;
+  flex-shrink: 0;
+}
+
+.home-levels {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 10px 20px 30px;
+}
+
+.home-section-heading {
+  margin-bottom: 24px;
+
+  h2 {
+    margin-bottom: 8px;
+    font-size: 24px;
+  }
+
+  p {
+    color: #64748b;
+    font-size: 15px;
+  }
+}
+
+.home-level-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.level-card {
+  min-height: 270px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 26px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.level-card-icon {
+  margin-bottom: 18px;
+  font-size: 36px;
+}
+
+.level-card-years {
+  margin-bottom: 10px;
+  color: #5368ad;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.level-card h3 {
+  margin-bottom: 10px;
+  color: #263b80;
+  font-size: 19px;
+}
+
+.level-card p {
+  margin-bottom: 22px;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.level-card-action {
+  margin-top: auto;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.home-achievements {
+  max-width: 1160px;
+  margin: 20px auto 50px;
+  padding: 24px 28px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.achievement-icon {
+  font-size: 42px;
+}
+
+.achievement-content {
+  flex: 1;
+
+  h2 {
+    margin-bottom: 6px;
+    font-size: 19px;
+    color: #263b80;
+  }
+
+  p {
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+}
+
+.achievement-status {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .home-error {
-  color: #b91c1c !important;
+  margin: 20px;
+  color: #b91c1c;
+  text-align: center;
+}
+
+.home-footer {
+  padding: 24px 20px;
+  border-top: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .home-welcome {
+    margin: 30px 20px;
+    padding: 32px;
+  }
+
+  .home-level-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-achievements {
+    margin-right: 20px;
+    margin-left: 20px;
+  }
 }
 
 @media (max-width: 600px) {
   .home-header {
+    align-items: flex-start;
+    flex-direction: column;
     padding: 18px 20px;
-
-    h1 {
-      font-size: 20px;
-    }
   }
 
-  .home-content {
-    padding: 40px 20px;
+  .home-user {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .home-brand h1 {
+    font-size: 20px;
+  }
+
+  .home-welcome {
+    min-height: auto;
+    margin: 22px 16px;
+    padding: 26px 22px;
 
     h2 {
       font-size: 25px;
     }
+
+    p {
+      font-size: 14px;
+    }
+  }
+
+  .home-welcome-icon {
+    display: none;
+  }
+
+  .home-levels {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .home-section-heading h2 {
+    font-size: 21px;
+  }
+
+  .home-level-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .level-card {
+    min-height: 230px;
+  }
+
+  .home-achievements {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    margin: 16px;
+    padding: 20px;
+  }
+
+  .achievement-content {
+    flex-basis: calc(100% - 70px);
+  }
+
+  .achievement-status {
+    margin-left: 62px;
   }
 }
