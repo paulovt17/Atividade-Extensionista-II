@@ -1,20 +1,43 @@
 
+import "dotenv/config";
 import Fastify from "fastify";
+
+import cookiePlugin from "./plugins/cookie.js";
+import jwtPlugin from "./plugins/jwt.js";
+import authPlugin from "./plugins/auth.js";
+import authRoutes from "./modules/auth/auth.routes.js";
 
 const app = Fastify({
   logger: true
 });
 
+// Registro dos plugins
+const registerPlugins = async () => {
+  await app.register(cookiePlugin);
+  await app.register(jwtPlugin);
+  await app.register(authPlugin);
+  
+  await app.register(authRoutes, {
+  prefix: "/auth"
+});
+};
+
+// Rota inicial
 app.get("/", async () => {
   return {
     message: "API do Quiz Educacional funcionando!"
   };
 });
 
+// Inicialização do servidor
 const start = async () => {
   try {
+    await registerPlugins();
+
+    const port = Number(process.env.PORT) || 3333;
+
     await app.listen({
-      port: 3333,
+      port,
       host: "0.0.0.0"
     });
   } catch (error) {
