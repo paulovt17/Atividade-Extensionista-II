@@ -4,6 +4,9 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Home from "../pages/Home/Home";
 import Login from "../pages/Login/Login";
 import Register from "../pages/Register/Register";
+import Fundamental1 from "../pages/Fundamental1/Fundamental1";
+import Fundamental1Year from "../pages/Fundamental1/Fundamental1Year";
+import Subject from "../pages/Fundamental1/Subject/Subject";
 
 import ProtectedRoute from "./ProtectedRoute";
 import PublicRoute from "./PublicRoute";
@@ -20,6 +23,10 @@ function AppRoutes() {
       {/* Rotas protegidas: somente usuários autenticados */}
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<Home />} />
+        <Route path="/fundamental-1" element={<Fundamental1 />} />
+        <Route path="/fundamental-1/:ano" element={<Fundamental1Year />} />
+        <Route path="/fundamental-1/:ano/:materia" element={<Subject />}
+/>
       </Route>
 
       {/* Rotas inexistentes */}

@@ -284,6 +284,12 @@
 
   .level-card {
     min-height: 230px;
+    text-decoration: none;
+
+    &:focus-visible {
+      outline: 3px solid #5368ad;
+      outline-offset: 3px;
+    }
   }
 
   .home-achievements {

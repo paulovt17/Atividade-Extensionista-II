@@ -1,0 +1,143 @@
+
+.fundamental-year-page {
+  min-height: 100vh;
+  background: #f5f7fb;
+  color: #202938;
+}
+
+.fundamental-year-header {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 6%;
+  background: #263b80;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.fundamental-year-back {
+  color: #ffffff;
+  font-size: 14px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.fundamental-year-content {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 65px 24px;
+}
+
+.fundamental-year-intro {
+  margin-bottom: 42px;
+
+  h1 {
+    margin: 12px 0;
+    color: #263b80;
+    font-size: 34px;
+  }
+
+  p {
+    max-width: 650px;
+    color: #64748b;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+}
+
+.fundamental-year-eyebrow {
+  color: #5368ad;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.fundamental-subject-heading {
+  margin-bottom: 24px;
+
+  h2 {
+    margin-bottom: 8px;
+    font-size: 23px;
+  }
+
+  p {
+    color: #64748b;
+    font-size: 14px;
+  }
+}
+
+.fundamental-subject-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.subject-card {
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 26px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 3px solid #5368ad;
+    outline-offset: 3px;
+  }
+
+  h3 {
+    margin: 16px 0 10px;
+    color: #263b80;
+    font-size: 21px;
+  }
+
+  p {
+    margin-bottom: 22px;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+}
+
+.subject-card-icon {
+  font-size: 36px;
+}
+
+.subject-card-status {
+  margin-top: auto;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 800px) {
+  .fundamental-subject-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .fundamental-year-header {
+    padding: 16px 20px;
+  }
+
+  .fundamental-year-content {
+    padding: 42px 18px;
+  }
+
+  .fundamental-year-intro h1 {
+    font-size: 28px;
+  }
+
+  .fundamental-subject-grid {
+    grid-template-columns: 1fr;
+  }
+}

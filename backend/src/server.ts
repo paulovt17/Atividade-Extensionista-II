@@ -7,6 +7,8 @@ import cookiePlugin from "./plugins/cookie.js";
 import jwtPlugin from "./plugins/jwt.js";
 import authPlugin from "./plugins/auth.js";
 import authRoutes from "./modules/auth/auth.routes.js";
+import educationRoutes from "./modules/education/education.routes.js";
+import attemptsRoutes from "./modules/attempts/attempts.routes.js";
 
 const app = Fastify({
   logger: true
@@ -26,9 +28,9 @@ const registerPlugins = async () => {
   await app.register(authPlugin);
 
   // Rotas
-  await app.register(authRoutes, {
-    prefix: "/auth"
-  });
+  await app.register(authRoutes, { prefix: "/auth" })
+  await app.register(educationRoutes, { prefix: "/education" });
+  await app.register(attemptsRoutes, { prefix: "/education" });
 };
 
 // Rota inicial

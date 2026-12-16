@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import "./Home.scss";
 
@@ -104,25 +104,47 @@ function Home() {
         </div>
 
         <div className="home-level-grid">
-          {learningLevels.map((level) => (
-            <article className="level-card" key={level.id}>
-              <div className="level-card-icon" aria-hidden="true">
-                {level.icon}
-              </div>
 
-              <span className="level-card-years">
-                {level.years}
-              </span>
+          {learningLevels.map((level) => {
+            const content = (
+              <>
+                <div className="level-card-icon" aria-hidden="true">
+                  {level.icon}
+                </div>
 
-              <h3>{level.title}</h3>
+                <span className="level-card-years">
+                  {level.years}
+                </span>
 
-              <p>{level.description}</p>
+                <h3>{level.title}</h3>
 
-              <span className="level-card-action">
-                Em breve
-              </span>
-            </article>
-          ))}
+                <p>{level.description}</p>
+
+                <span className="level-card-action">
+                  {level.id === "fundamental-1" ? "Acessar →" : "Em breve"}
+                </span>
+              </>
+            );
+
+            if (level.id === "fundamental-1") {
+              return (
+                <Link
+                  to="/fundamental-1"
+                  className="level-card"
+                  key={level.id}
+                >
+                  {content}
+                </Link>
+              );
+            }
+
+            return (
+              <article className="level-card" key={level.id}>
+                {content}
+              </article>
+            );
+          })}
+
         </div>
       </section>
 

@@ -1,0 +1,140 @@
+
+.fundamental-page {
+  min-height: 100vh;
+  background: #f5f7fb;
+  color: #202938;
+}
+
+.fundamental-header {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 6%;
+  background: #263b80;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.fundamental-back {
+  color: #ffffff;
+  font-size: 14px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.fundamental-content {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 65px 24px;
+}
+
+.fundamental-intro {
+  margin-bottom: 38px;
+
+  h1 {
+    margin: 12px 0;
+    color: #263b80;
+    font-size: 32px;
+  }
+
+  p {
+    max-width: 650px;
+    color: #64748b;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+}
+
+.fundamental-eyebrow {
+  color: #5368ad;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.fundamental-years {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.year-card {
+  position: relative;
+  min-height: 210px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 26px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #202938;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+
+  &:hover {
+    transform: translateY(-4px);
+    border-color: #a5b4fc;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 3px solid #5368ad;
+    outline-offset: 3px;
+  }
+
+  h2 {
+    margin: 14px 0 8px;
+    color: #263b80;
+    font-size: 22px;
+  }
+
+  p {
+    color: #64748b;
+    font-size: 14px;
+  }
+}
+
+.year-card-icon {
+  font-size: 34px;
+}
+
+.year-card-arrow {
+  position: absolute;
+  right: 24px;
+  bottom: 22px;
+  color: #263b80;
+  font-size: 22px;
+}
+
+@media (max-width: 800px) {
+  .fundamental-years {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .fundamental-header {
+    padding: 16px 20px;
+  }
+
+  .fundamental-content {
+    padding: 42px 18px;
+  }
+
+  .fundamental-intro h1 {
+    font-size: 26px;
+  }
+
+  .fundamental-years {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .year-card {
+    min-height: 180px;
+  }
+}
