@@ -1,6 +1,7 @@
 
 import "dotenv/config";
 import Fastify from "fastify";
+import cors from "@fastify/cors";
 
 import cookiePlugin from "./plugins/cookie.js";
 import jwtPlugin from "./plugins/jwt.js";
@@ -13,13 +14,21 @@ const app = Fastify({
 
 // Registro dos plugins
 const registerPlugins = async () => {
+  // Permite a comunicação com o frontend
+  await app.register(cors, {
+    origin: "http://localhost:5173",
+    credentials: true
+  });
+
+  // Plugins de autenticação
   await app.register(cookiePlugin);
   await app.register(jwtPlugin);
   await app.register(authPlugin);
-  
+
+  // Rotas
   await app.register(authRoutes, {
-  prefix: "/auth"
-});
+    prefix: "/auth"
+  });
 };
 
 // Rota inicial
