@@ -8,6 +8,11 @@ const startAttemptSchema = z.object({
   mode: z.enum(["TRAINING", "TEST"]),
 });
 
+const submitAnswerSchema = z.object({
+  selectedOptionId: z.string().min(1, "Selecione uma alternativa."),
+});
+
+
 function shuffleArray<T>(array: T[]): T[] {
   const shuffled = [...array];
 
@@ -19,6 +24,121 @@ function shuffleArray<T>(array: T[]): T[] {
 
   return shuffled;
 }
+
+async function completeAttemptIfResolved(
+  attemptId: string,
+  userId: string
+): Promise<void> {
+  await prisma.$transaction(async (transaction) => {
+    const attempt = await transaction.attempt.findFirst({
+      where: {
+        id: attemptId,
+        userId,
+        status: "IN_PROGRESS",
+      },
+      select: {
+        id: true,
+        mode: true,
+        totalQuestions: true,
+        startedAt: true,
+        questions: {
+          select: {
+            startedAt: true,
+            timeLimitSeconds: true,
+            timeSpentSeconds: true,
+            answer: {
+              select: {
+                isCorrect: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!attempt || attempt.questions.length !== attempt.totalQuestions) {
+      return;
+    }
+
+    const now = Date.now();
+
+    const allResolved = attempt.questions.every((question) => {
+      if (question.answer) {
+        return true;
+      }
+
+      if (
+        attempt.mode !== "TRAINING" &&
+        question.startedAt &&
+        now >=
+          question.startedAt.getTime() +
+            question.timeLimitSeconds * 1000
+      ) {
+        return true;
+      }
+
+      return false;
+    });
+
+    if (!allResolved) {
+      return;
+    }
+
+    const completedAt = new Date();
+
+    const answeredQuestions = attempt.questions.filter(
+      (question) => question.answer !== null
+    );
+
+    const correctAnswers = answeredQuestions.filter(
+      (question) => question.answer?.isCorrect === true
+    ).length;
+
+    const scorePercentage = Number(
+      (
+        (correctAnswers / attempt.totalQuestions) *
+        100
+      ).toFixed(2)
+    );
+
+    const answeredTimes = answeredQuestions
+      .filter((question) => question.timeSpentSeconds !== null)
+      .map((question) => question.timeSpentSeconds as number);
+
+    const averageTimeSeconds =
+      attempt.mode !== "TRAINING" && answeredTimes.length > 0
+        ? Number(
+            (
+              answeredTimes.reduce((total, time) => total + time, 0) /
+              answeredTimes.length
+            ).toFixed(2)
+          )
+        : null;
+
+    const updateResult = await transaction.attempt.updateMany({
+      where: {
+        id: attempt.id,
+        userId,
+        status: "IN_PROGRESS",
+      },
+      data: {
+        status: "COMPLETED",
+        completedAt,
+        durationSeconds: Math.floor(
+          (completedAt.getTime() - attempt.startedAt.getTime()) / 1000
+        ),
+        correctAnswers,
+        scorePercentage,
+        averageTimeSeconds,
+      },
+    });
+
+    if (updateResult.count !== 1) {
+      return;
+    }
+  });
+}
+
 
 const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
@@ -185,6 +305,997 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
       });
     }
   );
+
+  fastify.get(
+    "/attempts/:attemptId/questions/:attemptQuestionId",
+    {
+      preHandler: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const { attemptId, attemptQuestionId } = request.params as {
+        attemptId: string;
+        attemptQuestionId: string;
+      };
+
+      const userId = request.user.sub;
+
+      // Verifica se a tentativa pertence ao usuário autenticado.
+      const attempt = await prisma.attempt.findFirst({
+        where: {
+          id: attemptId,
+          userId,
+        },
+        select: {
+          id: true,
+          mode: true,
+          status: true,
+        },
+      });
+
+      if (!attempt) {
+        return reply.code(404).send({
+          message: "Atividade não encontrada.",
+        });
+      }
+
+      if (attempt.status !== "IN_PROGRESS") {
+        return reply.code(409).send({
+          message: "Esta atividade não está mais em andamento.",
+        });
+      }
+
+      // Verifica se a questão pertence à tentativa.
+      let attemptQuestion = await prisma.attemptQuestion.findFirst({
+        where: {
+          id: attemptQuestionId,
+          attemptId: attempt.id,
+        },
+        select: {
+          id: true,
+          displayOrder: true,
+          questionTextSnapshot: true,
+          explanationSnapshot: true,
+          referenceUrlSnapshot: true,
+          difficultySnapshot: true,
+          timeLimitSeconds: true,
+          startedAt: true,
+          answeredAt: true,
+          timeSpentSeconds: true,
+          options: {
+            select: {
+              id: true,
+              answerOptionId: true,
+              optionTextSnapshot: true,
+              isCorrectSnapshot: true,
+              displayOrder: true,
+            },
+            orderBy: {
+              displayOrder: "asc",
+            },
+          },
+          answer: {
+            select: {
+              selectedOptionId: true,
+              isCorrect: true,
+            },
+          },
+        },
+      });
+
+      if (!attemptQuestion) {
+        return reply.code(404).send({
+          message: "Questão não encontrada nesta atividade.",
+        });
+      }
+
+      // No Teste, o cronômetro começa somente na primeira abertura.
+      if (attempt.mode !== "TRAINING" && !attemptQuestion.startedAt) {
+        await prisma.attemptQuestion.updateMany({
+          where: {
+            id: attemptQuestion.id,
+            startedAt: null,
+          },
+          data: {
+            startedAt: new Date(),
+          },
+        });
+
+        // Busca novamente para obter o horário oficial do servidor.
+        attemptQuestion = await prisma.attemptQuestion.findUnique({
+          where: {
+            id: attemptQuestion.id,
+          },
+          select: {
+            id: true,
+            displayOrder: true,
+            questionTextSnapshot: true,
+            explanationSnapshot: true,
+            referenceUrlSnapshot: true,
+            difficultySnapshot: true,
+            timeLimitSeconds: true,
+            startedAt: true,
+            answeredAt: true,
+            timeSpentSeconds: true,
+            options: {
+              select: {
+                id: true,
+                answerOptionId: true,
+                optionTextSnapshot: true,
+                isCorrectSnapshot: true,
+                displayOrder: true,
+              },
+              orderBy: {
+                displayOrder: "asc",
+              },
+            },
+            answer: {
+              select: {
+                selectedOptionId: true,
+                isCorrect: true,
+              },
+            },
+          },
+        });
+
+        if (!attemptQuestion) {
+          return reply.code(404).send({
+            message: "Questão não encontrada.",
+          });
+        }
+      }
+
+      // Identifica a alternativa anteriormente selecionada,
+      // sem expor informações sobre a resposta correta.
+      const selectedOption = attemptQuestion.options.find(
+        (option) =>
+          option.answerOptionId ===
+          attemptQuestion.answer?.selectedOptionId
+      );
+
+      const options = attemptQuestion.options.map((option) => ({
+        id: option.id,
+        text: option.optionTextSnapshot,
+        displayOrder: option.displayOrder,
+      }));
+
+      // Resposta para o modo Treino.
+      if (attempt.mode === "TRAINING") {
+        if (attemptQuestion.answer) {
+          const correctOption = attemptQuestion.options.find(
+            (option) => option.isCorrectSnapshot
+          );
+
+          return {
+            question: {
+              id: attemptQuestion.id,
+              displayOrder: attemptQuestion.displayOrder,
+              statement: attemptQuestion.questionTextSnapshot,
+              difficulty: attemptQuestion.difficultySnapshot,
+              status: "CORRECTED",
+              options,
+              selectedOptionId: selectedOption?.id ?? null,
+              correction: {
+                isCorrect: attemptQuestion.answer.isCorrect,
+                correctOption: correctOption
+                  ? {
+                      id: correctOption.id,
+                      text: correctOption.optionTextSnapshot,
+                    }
+                  : null,
+                explanation: attemptQuestion.explanationSnapshot,
+                referenceUrl: attemptQuestion.referenceUrlSnapshot,
+              },
+            },
+          };
+        }
+
+        return {
+          question: {
+            id: attemptQuestion.id,
+            displayOrder: attemptQuestion.displayOrder,
+            statement: attemptQuestion.questionTextSnapshot,
+            difficulty: attemptQuestion.difficultySnapshot,
+            status: "PENDING",
+            options,
+            selectedOptionId: null,
+            correction: null,
+          },
+        };
+      }
+
+      // A partir daqui, estamos tratando o modo Teste.
+      if (!attemptQuestion.startedAt) {
+        return reply.code(500).send({
+          message: "Não foi possível iniciar o cronômetro da questão.",
+        });
+      }
+
+      const now = Date.now();
+
+      const startedAt = attemptQuestion.startedAt.getTime();
+
+      const deadlineAt =
+        startedAt + attemptQuestion.timeLimitSeconds * 1000;
+
+      const remainingSeconds = Math.max(
+        0,
+        Math.ceil((deadlineAt - now) / 1000)
+      );
+
+      const isExpired =
+        !attemptQuestion.answer && now >= deadlineAt;
+      
+      if (isExpired) {
+        await completeAttemptIfResolved(attempt.id, userId);
+      }
+
+      let status: "IN_PROGRESS" | "ANSWERED" | "EXPIRED";
+
+      if (attemptQuestion.answer) {
+        status = "ANSWERED";
+      } else if (isExpired) {
+        status = "EXPIRED";
+      } else {
+        status = "IN_PROGRESS";
+      }
+
+      return {
+        question: {
+          id: attemptQuestion.id,
+          displayOrder: attemptQuestion.displayOrder,
+          statement: attemptQuestion.questionTextSnapshot,
+          difficulty: attemptQuestion.difficultySnapshot,
+          status,
+          options,
+          selectedOptionId: selectedOption?.id ?? null,
+          timer: {
+            timeLimitSeconds: attemptQuestion.timeLimitSeconds,
+            startedAt: attemptQuestion.startedAt,
+            deadlineAt: new Date(deadlineAt),
+            remainingSeconds,
+          },
+        },
+      };
+    }
+  );
+
+  fastify.post(
+    "/attempts/:attemptId/questions/:attemptQuestionId/answer",
+    {
+      preHandler: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const { attemptId, attemptQuestionId } = request.params as {
+        attemptId: string;
+        attemptQuestionId: string;
+      };
+
+      const bodyValidation = submitAnswerSchema.safeParse(request.body);
+
+      if (!bodyValidation.success) {
+        return reply.code(400).send({
+          message: "Selecione uma alternativa válida.",
+        });
+      }
+
+      const { selectedOptionId } = bodyValidation.data;
+      const userId = request.user.sub;
+
+      // Verifica a tentativa e sua propriedade.
+      const attempt = await prisma.attempt.findFirst({
+        where: {
+          id: attemptId,
+          userId,
+        },
+        select: {
+          id: true,
+          mode: true,
+          status: true,
+        },
+      });
+
+      if (!attempt) {
+        return reply.code(404).send({
+          message: "Atividade não encontrada.",
+        });
+      }
+
+      if (attempt.status !== "IN_PROGRESS") {
+        return reply.code(409).send({
+          message: "Esta atividade não está mais em andamento.",
+        });
+      }
+
+      // Busca a questão dentro da tentativa.
+      const attemptQuestion = await prisma.attemptQuestion.findFirst({
+        where: {
+          id: attemptQuestionId,
+          attemptId: attempt.id,
+        },
+        select: {
+          id: true,
+          explanationSnapshot: true,
+          referenceUrlSnapshot: true,
+          timeLimitSeconds: true,
+          startedAt: true,
+          answeredAt: true,
+          options: {
+            select: {
+              id: true,
+              answerOptionId: true,
+              optionTextSnapshot: true,
+              isCorrectSnapshot: true,
+              displayOrder: true,
+            },
+          },
+          answer: {
+            select: {
+              id: true,
+            },
+          },
+        },
+      });
+
+      if (!attemptQuestion) {
+        return reply.code(404).send({
+          message: "Questão não encontrada nesta atividade.",
+        });
+      }
+
+      if (attemptQuestion.answer || attemptQuestion.answeredAt) {
+        return reply.code(409).send({
+          message: "Esta questão já foi respondida e não pode ser alterada.",
+        });
+      }
+
+      // O ID recebido é o ID da alternativa da tentativa,
+      // não o ID original da alternativa.
+      const selectedOption = attemptQuestion.options.find(
+        (option) => option.id === selectedOptionId
+      );
+
+      if (!selectedOption) {
+        return reply.code(400).send({
+          message: "A alternativa selecionada não pertence a esta questão.",
+        });
+      }
+
+      const now = new Date();
+
+      let timeSpentSeconds: number | null = null;
+
+      // Validação do cronômetro exclusivamente no Teste.
+      if (attempt.mode !== "TRAINING") {
+        if (!attemptQuestion.startedAt) {
+          return reply.code(409).send({
+            message: "Abra a questão antes de enviar sua resposta.",
+          });
+        }
+
+        const elapsedMilliseconds =
+          now.getTime() - attemptQuestion.startedAt.getTime();
+
+        const deadlineMilliseconds =
+          attemptQuestion.timeLimitSeconds * 1000;
+
+        if (elapsedMilliseconds >= deadlineMilliseconds) {
+          return reply.code(409).send({
+            message: "O tempo desta questão acabou. A resposta não foi registrada.",
+            status: "EXPIRED",
+          });
+        }
+
+        timeSpentSeconds = Math.floor(elapsedMilliseconds / 1000);
+      }
+
+      const isCorrect = selectedOption.isCorrectSnapshot;
+
+      try {
+        await prisma.$transaction(async (transaction) => {
+          // Bloqueia respostas duplicadas, inclusive em requisições simultâneas.
+          const updateResult = await transaction.attemptQuestion.updateMany({
+            where: {
+              id: attemptQuestion.id,
+              attemptId: attempt.id,
+              answeredAt: null,
+            },
+            data: {
+              answeredAt: now,
+              timeSpentSeconds,
+            },
+          });
+
+          if (updateResult.count !== 1) {
+            throw new Error("QUESTION_ALREADY_ANSWERED");
+          }
+
+          await transaction.attemptAnswer.create({
+            data: {
+              attemptQuestionId: attemptQuestion.id,
+              selectedOptionId: selectedOption.answerOptionId,
+              selectedOptionTextSnapshot: selectedOption.optionTextSnapshot,
+              isCorrect,
+              answeredAt: now,
+            },
+          });
+        });
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          error.message === "QUESTION_ALREADY_ANSWERED"
+        ) {
+          return reply.code(409).send({
+            message: "Esta questão já foi respondida e não pode ser alterada.",
+          });
+        }
+
+        throw error;
+      }
+
+      await completeAttemptIfResolved(attempt.id, userId);
+      // No Teste, não revelamos a correção.
+      if (attempt.mode !== "TRAINING") {
+        return reply.code(200).send({
+          message: "Resposta registrada com sucesso.",
+          status: "ANSWERED",
+        });
+      }
+
+      // No Treino, liberamos a correção e a explicação.
+      const correctOption = attemptQuestion.options.find(
+        (option) => option.isCorrectSnapshot
+      );
+
+      return reply.code(200).send({
+        message: "Resposta corrigida com sucesso.",
+        status: "CORRECTED",
+        correction: {
+          isCorrect,
+          correctOption: correctOption
+            ? {
+                id: correctOption.id,
+                text: correctOption.optionTextSnapshot,
+              }
+            : null,
+          explanation: attemptQuestion.explanationSnapshot,
+          referenceUrl: attemptQuestion.referenceUrlSnapshot,
+        },
+      });
+    }
+  );
+
+  fastify.post(
+    "/attempts/:attemptId/finish",
+    {
+      preHandler: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const { attemptId } = request.params as {
+        attemptId: string;
+      };
+
+      const userId = request.user.sub;
+
+      const result = await prisma.$transaction(async (transaction) => {
+        // Verifica se a atividade pertence ao usuário.
+        const attempt = await transaction.attempt.findFirst({
+          where: {
+            id: attemptId,
+            userId,
+          },
+          select: {
+            id: true,
+            mode: true,
+            status: true,
+            totalQuestions: true,
+            startedAt: true,
+          },
+        });
+
+        if (!attempt) {
+          return {
+            error: "NOT_FOUND" as const,
+          };
+        }
+
+        if (attempt.status !== "IN_PROGRESS") {
+          return {
+            error: "ALREADY_FINISHED" as const,
+          };
+        }
+
+        const completedAt = new Date();
+
+        // Impede que a atividade seja finalizada mais de uma vez.
+        const updateResult = await transaction.attempt.updateMany({
+          where: {
+            id: attempt.id,
+            userId,
+            status: "IN_PROGRESS",
+          },
+          data: {
+            status: "COMPLETED",
+            completedAt,
+            durationSeconds: Math.floor(
+              (completedAt.getTime() - attempt.startedAt.getTime()) / 1000
+            ),
+          },
+        });
+
+        if (updateResult.count !== 1) {
+          return {
+            error: "ALREADY_FINISHED" as const,
+          };
+        }
+
+        // Busca as respostas efetivamente registradas.
+        const questions = await transaction.attemptQuestion.findMany({
+          where: {
+            attemptId: attempt.id,
+          },
+          select: {
+            answer: {
+              select: {
+                isCorrect: true,
+              },
+            },
+            timeSpentSeconds: true,
+          },
+        });
+
+        const correctAnswers = questions.filter(
+          (question) => question.answer?.isCorrect === true
+        ).length;
+
+        // Questões não respondidas permanecem no total
+        // e, portanto, não contam como acertos.
+        const scorePercentage =
+          attempt.totalQuestions > 0
+            ? Number(
+                (
+                  (correctAnswers / attempt.totalQuestions) *
+                  100
+                ).toFixed(2)
+              )
+            : 0;
+
+        // O tempo médio só é calculado no modo Teste.
+        const answeredTimes = questions
+          .filter(
+            (question) =>
+              question.answer !== null &&
+              question.timeSpentSeconds !== null
+          )
+          .map((question) => question.timeSpentSeconds as number);
+
+        const answeredQuestions = questions.filter(
+            (question) => question.answer !== null
+        ).length;
+
+        const averageTimeSeconds =
+          attempt.mode !== "TRAINING" && answeredTimes.length > 0
+            ? Number(
+                (
+                  answeredTimes.reduce((total, time) => total + time, 0) /
+                  answeredTimes.length
+                ).toFixed(2)
+              )
+            : null;
+
+        // Salva o resultado definitivo.
+        await transaction.attempt.update({
+          where: {
+            id: attempt.id,
+          },
+          data: {
+            correctAnswers,
+            scorePercentage,
+            averageTimeSeconds,
+          },
+        });
+
+        return {
+          error: null,
+          data: {
+            attemptId: attempt.id,
+            mode: attempt.mode,
+            status: "COMPLETED",
+            totalQuestions: attempt.totalQuestions,
+            answeredQuestions,
+            correctAnswers,
+            incorrectAnswers: questions.filter(
+              (question) => question.answer?.isCorrect === false
+            ).length,
+            unansweredQuestions:
+                attempt.totalQuestions - answeredQuestions,
+            scorePercentage,
+            averageTimeSeconds,
+            completedAt,
+          },
+        };
+      });
+
+      if (result.error === "NOT_FOUND") {
+        return reply.code(404).send({
+          message: "Atividade não encontrada.",
+        });
+      }
+
+      if (result.error === "ALREADY_FINISHED") {
+        return reply.code(409).send({
+          message: "Esta atividade já foi finalizada.",
+        });
+      }
+
+      return reply.code(200).send({
+        message: "Atividade finalizada com sucesso.",
+        result: result.data,
+      });
+    }
+  );
+
+  fastify.get(
+    "/attempts/:attemptId",
+    {
+      preHandler: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const { attemptId } = request.params as {
+        attemptId: string;
+      };
+
+      const userId = request.user.sub;
+      await completeAttemptIfResolved(attemptId, userId);
+
+      const attempt = await prisma.attempt.findFirst({
+        where: {
+          id: attemptId,
+          userId,
+        },
+        select: {
+          id: true,
+          mode: true,
+          status: true,
+          totalQuestions: true,
+          correctAnswers: true,
+          scorePercentage: true,
+          averageTimeSeconds: true,
+          startedAt: true,
+          completedAt: true,
+          questions: {
+            select: {
+              id: true,
+              displayOrder: true,
+              startedAt: true,
+              answeredAt: true,
+              timeLimitSeconds: true,
+              answer: {
+                select: {
+                  id: true,
+                },
+              },
+            },
+            orderBy: {
+              displayOrder: "asc",
+            },
+          },
+        },
+      });
+
+      if (!attempt) {
+        return reply.code(404).send({
+          message: "Atividade não encontrada.",
+        });
+      }
+
+      const now = Date.now();
+
+      const questions = attempt.questions.map((question) => {
+        let questionStatus:
+          | "PENDING"
+          | "IN_PROGRESS"
+          | "ANSWERED"
+          | "CORRECTED"
+          | "EXPIRED";
+
+        if (question.answer) {
+          questionStatus =
+            attempt.mode === "TRAINING" ? "CORRECTED" : "ANSWERED";
+        } else if (
+          attempt.mode !== "TRAINING" &&
+          question.startedAt &&
+          now >=
+            question.startedAt.getTime() +
+              question.timeLimitSeconds * 1000
+        ) {
+          questionStatus = "EXPIRED";
+        } else if (question.startedAt && attempt.mode !== "TRAINING") {
+          questionStatus = "IN_PROGRESS";
+        } else {
+          questionStatus = "PENDING";
+        }
+
+        return {
+          id: question.id,
+          number: question.displayOrder,
+          status: questionStatus,
+        };
+      });
+
+      const answeredQuestions = attempt.questions.filter(
+        (question) => question.answer !== null
+      ).length;
+
+      const expiredQuestions = questions.filter(
+        (question) => question.status === "EXPIRED"
+      ).length;
+
+      return {
+        attempt: {
+          id: attempt.id,
+          mode: attempt.mode,
+          status: attempt.status,
+          totalQuestions: attempt.totalQuestions,
+          answeredQuestions,
+          pendingQuestions:
+            attempt.totalQuestions - answeredQuestions - expiredQuestions,
+          expiredQuestions,
+          correctAnswers:
+            attempt.status === "COMPLETED"
+              ? attempt.correctAnswers
+              : null,
+          scorePercentage:
+            attempt.status === "COMPLETED"
+              ? attempt.scorePercentage
+              : null,
+          averageTimeSeconds:
+            attempt.status === "COMPLETED"
+              ? attempt.averageTimeSeconds
+              : null,
+          startedAt: attempt.startedAt,
+          completedAt: attempt.completedAt,
+        },
+        questions,
+      };
+    }
+  );
+
+
+  fastify.get(
+    "/attempts/:attemptId/result",
+    {
+      preHandler: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const { attemptId } = request.params as {
+        attemptId: string;
+      };
+
+      const userId = request.user.sub;
+
+      const attempt = await prisma.attempt.findFirst({
+        where: {
+          id: attemptId,
+          userId,
+        },
+        select: {
+          id: true,
+          mode: true,
+          status: true,
+          totalQuestions: true,
+          correctAnswers: true,
+          scorePercentage: true,
+          averageTimeSeconds: true,
+          durationSeconds: true,
+          startedAt: true,
+          completedAt: true,
+          grade: {
+            select: {
+              name: true,
+              code: true,
+            },
+          },
+          subject: {
+            select: {
+              name: true,
+              code: true,
+            },
+          },
+          questions: {
+            select: {
+              id: true,
+              displayOrder: true,
+              questionTextSnapshot: true,
+              explanationSnapshot: true,
+              referenceUrlSnapshot: true,
+              answer: {
+                select: {
+                  isCorrect: true,
+                  selectedOptionId: true,
+                  selectedOptionTextSnapshot: true,
+                },
+              },
+              options: {
+                select: {
+                  answerOptionId: true,
+                  optionTextSnapshot: true,
+                  isCorrectSnapshot: true,
+                  displayOrder: true,
+                },
+                orderBy: {
+                  displayOrder: "asc",
+                },
+              },
+            },
+            orderBy: {
+              displayOrder: "asc",
+            },
+          },
+        },
+      });
+
+      if (!attempt) {
+        return reply.code(404).send({
+          message: "Atividade não encontrada.",
+        });
+      }
+
+      if (attempt.status !== "COMPLETED") {
+        return reply.code(409).send({
+          message: "O resultado estará disponível após a finalização da atividade.",
+        });
+      }
+
+      const answeredQuestions = attempt.questions.filter(
+        (question) => question.answer !== null
+      ).length;
+
+      const result = {
+        id: attempt.id,
+        mode: attempt.mode,
+        status: attempt.status,
+        grade: attempt.grade,
+        subject: attempt.subject,
+        totalQuestions: attempt.totalQuestions,
+        answeredQuestions,
+        unansweredQuestions:
+          attempt.totalQuestions - answeredQuestions,
+        correctAnswers: attempt.correctAnswers,
+        incorrectAnswers:
+          answeredQuestions - attempt.correctAnswers,
+        scorePercentage: attempt.scorePercentage,
+        averageTimeSeconds: attempt.averageTimeSeconds,
+        durationSeconds: attempt.durationSeconds,
+        startedAt: attempt.startedAt,
+        completedAt: attempt.completedAt,
+      };
+
+      // No Teste, o resultado contém somente os indicadores gerais.
+      // Não revelamos as respostas corretas nem as explicações.
+      if (attempt.mode !== "TRAINING") {
+        return {
+          result,
+        };
+      }
+
+      // No Treino, o aluno pode revisar as respostas e explicações.
+      const trainingReview = attempt.questions.map((question) => {
+        const correctOption = question.options.find(
+          (option) => option.isCorrectSnapshot
+        );
+
+        const selectedOption = question.options.find(
+          (option) =>
+            option.answerOptionId ===
+            question.answer?.selectedOptionId
+        );
+
+        return {
+          id: question.id,
+          number: question.displayOrder,
+          statement: question.questionTextSnapshot,
+          status: question.answer ? "CORRECTED" : "UNANSWERED",
+          selectedOption: selectedOption
+            ? {
+                text: selectedOption.optionTextSnapshot,
+              }
+            : null,
+          isCorrect: question.answer?.isCorrect ?? false,
+          correctOption: correctOption
+            ? {
+                text: correctOption.optionTextSnapshot,
+              }
+            : null,
+          explanation: question.explanationSnapshot,
+          referenceUrl: question.referenceUrlSnapshot,
+        };
+      });
+
+      return {
+        result,
+        questions: trainingReview,
+      };
+    }
+  );
+
+
+  fastify.get(
+    "/attempts",
+    {
+      preHandler: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const querySchema = z.object({
+        page: z.coerce.number().int().min(1).default(1),
+        limit: z.coerce.number().int().min(1).max(50).default(10),
+      });
+
+      const queryValidation = querySchema.safeParse(request.query);
+
+      if (!queryValidation.success) {
+        return reply.code(400).send({
+          message: "Parâmetros de paginação inválidos.",
+        });
+      }
+
+      const { page, limit } = queryValidation.data;
+      const userId = request.user.sub;
+
+      const where = {
+        userId,
+      };
+
+      const [attempts, total] = await prisma.$transaction([
+        prisma.attempt.findMany({
+          where,
+          select: {
+            id: true,
+            mode: true,
+            status: true,
+            totalQuestions: true,
+            correctAnswers: true,
+            scorePercentage: true,
+            averageTimeSeconds: true,
+            startedAt: true,
+            completedAt: true,
+            grade: {
+              select: {
+                name: true,
+                code: true,
+              },
+            },
+            subject: {
+              select: {
+                name: true,
+                code: true,
+              },
+            },
+          },
+          orderBy: {
+            startedAt: "desc",
+          },
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+
+        prisma.attempt.count({
+          where,
+        }),
+      ]);
+
+      return {
+        attempts,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+      };
+    }
+  );
+
+
 };
 
 export default attemptsRoutes;
