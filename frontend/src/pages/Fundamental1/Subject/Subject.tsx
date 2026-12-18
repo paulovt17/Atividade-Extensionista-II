@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 
 import { api } from "../../../services/api";
 import "./Subject.scss";
@@ -22,6 +22,32 @@ interface SubjectResponse {
   };
 }
 
+interface ProgressResponse {
+  grade: {
+    name: string;
+    code: string;
+  };
+  subject: {
+    name: string;
+    code: string;
+  };
+  threshold: number;
+  training: {
+    attempts: number;
+    bestScore: number | null;
+    passed: boolean;
+  };
+  test: {
+    attempts: number;
+    bestScore: number | null;
+    passed: boolean;
+  };
+  achievement: {
+    unlocked: boolean;
+    achievedAt: string | null;
+  };
+}
+
 const subjectDetails: Record<
   string,
   { icon: string; description: string }
@@ -40,8 +66,30 @@ const subjectDetails: Record<
   },
 };
 
+interface StartAttemptResponse {
+  message: string;
+  attempt: {
+    id: string;
+    mode: "TRAINING" | "TEST";
+    status: string;
+    totalQuestions: number;
+    startedAt: string;
+    questions: {
+      id: string;
+      displayOrder: number;
+    }[];
+  };
+}
+
 function Subject() {
   const { ano, materia } = useParams();
+  const navigate = useNavigate();
+
+  const [startingMode, setStartingMode] = useState<
+    "TRAINING" | "TEST" | null
+  >(null);
+
+  const [startError, setStartError] = useState("");
 
   const gradeCode =
     ano && /^[1-5]$/.test(ano) ? `${ano}-ano` : null;
@@ -50,12 +98,18 @@ function Subject() {
     materia && /^[a-z-]+$/.test(materia) ? materia : null;
 
   const [data, setData] = useState<SubjectResponse | null>(null);
+  const [progress, setProgress] = useState<ProgressResponse | null>(null);
+
   const [loading, setLoading] = useState(true);
+  const [progressLoading, setProgressLoading] = useState(true);
+
   const [error, setError] = useState("");
+  const [progressError, setProgressError] = useState("");
 
   useEffect(() => {
     if (!gradeCode || !subjectCode) {
       setLoading(false);
+      setProgressLoading(false);
       return;
     }
 
@@ -88,12 +142,69 @@ function Subject() {
       }
     }
 
+    async function loadProgress() {
+      try {
+        setProgressLoading(true);
+        setProgressError("");
+
+        const response = await api<ProgressResponse>(
+          `/education/grades/${gradeCode}/subjects/${subjectCode}/progress`
+        );
+
+        if (active) {
+          setProgress(response);
+        }
+      } catch (error) {
+        if (active) {
+          setProgressError(
+            error instanceof Error
+              ? error.message
+              : "Não foi possível carregar seu progresso."
+          );
+        }
+      } finally {
+        if (active) {
+          setProgressLoading(false);
+        }
+      }
+    }
+
     loadSubject();
+    loadProgress();
 
     return () => {
       active = false;
     };
   }, [gradeCode, subjectCode]);
+
+  async function startAttempt(mode: "TRAINING" | "TEST") {
+    if (!gradeCode || !subjectCode || startingMode) return;
+
+    try {
+      setStartingMode(mode);
+      setStartError("");
+
+      const response = await api<StartAttemptResponse>(
+        `/education/grades/${gradeCode}/subjects/${subjectCode}/attempts`,
+        {
+          method: "POST",
+          body: JSON.stringify({ mode }),
+        }
+      );
+
+      navigate(
+        `/fundamental-1/${ano}/${materia}/atividade/${response.attempt.id}`
+      );
+    } catch (error) {
+      setStartError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível iniciar a atividade."
+      );
+    } finally {
+      setStartingMode(null);
+    }
+  }
 
   if (!gradeCode) {
     return <Navigate to="/fundamental-1" replace />;
@@ -104,6 +215,16 @@ function Subject() {
   }
 
   const details = subjectDetails[subjectCode];
+
+  function formatScore(score: number | null) {
+    return score === null ? "—" : `${Number(score).toFixed(1)}%`;
+  }
+
+  function formatDate(date: string | null) {
+    if (!date) return "";
+
+    return new Date(date).toLocaleDateString("pt-BR");
+  }
 
   return (
     <main className="subject-page">
@@ -138,7 +259,8 @@ function Subject() {
           <>
             <div className="subject-intro">
               <span className="subject-eyebrow">
-                {data.grade.stage.name.toUpperCase()} • {data.grade.name.toUpperCase()}
+                {data.grade.stage.name.toUpperCase()} •{" "}
+                {data.grade.name.toUpperCase()}
               </span>
 
               <span className="subject-icon">
@@ -165,9 +287,15 @@ function Subject() {
                   cada questão.
                 </p>
 
-                <span className="mode-status">
-                  Em desenvolvimento
-                </span>
+                <button
+                  className="mode-status"
+                  onClick={() => startAttempt("TRAINING")}
+                  disabled={startingMode !== null}
+                >
+                  {startingMode === "TRAINING"
+                    ? "Preparando atividade..."
+                    : "Começar treino"}
+                </button>
               </article>
 
               <article className="mode-card">
@@ -181,11 +309,147 @@ function Subject() {
                   ao final.
                 </p>
 
-                <span className="mode-status">
-                  Em desenvolvimento
-                </span>
+                <button
+                  className="mode-status"
+                  onClick={() => startAttempt("TEST")}
+                  disabled={startingMode !== null}
+                >
+                  {startingMode === "TEST"
+                    ? "Preparando atividade..."
+                    : "Começar teste"}
+                </button>
               </article>
             </div>
+            
+            {startError && (
+              <div className="subject-error">
+                <p>{startError}</p>
+              </div>
+            )}
+
+            <section className="subject-progress">
+              <div className="progress-heading">
+                <h2>Seu progresso</h2>
+                <p>
+                  Acompanhe seu desempenho nesta matéria.
+                </p>
+              </div>
+
+              {progressLoading && (
+                <p className="subject-message">
+                  Carregando seu progresso...
+                </p>
+              )}
+
+              {!progressLoading && progressError && (
+                <div className="subject-error">
+                  <p>{progressError}</p>
+                  <button onClick={() => window.location.reload()}>
+                    Tentar novamente
+                  </button>
+                </div>
+              )}
+
+              {!progressLoading && !progressError && progress && (
+                <>
+                  <div className="progress-cards">
+                    <article className="progress-card">
+                      <span className="progress-card-icon">📚</span>
+                      <h3>Treino</h3>
+
+                      <p>
+                        Tentativas:{" "}
+                        <strong>{progress.training.attempts}</strong>
+                      </p>
+
+                      <p>
+                        Melhor resultado:{" "}
+                        <strong>
+                          {formatScore(progress.training.bestScore)}
+                        </strong>
+                      </p>
+
+                      <span
+                        className={
+                          progress.training.passed
+                            ? "progress-status approved"
+                            : "progress-status pending"
+                        }
+                      >
+                        {progress.training.passed
+                          ? "Aprovado"
+                          : "Meta não atingida"}
+                      </span>
+                    </article>
+
+                    <article className="progress-card">
+                      <span className="progress-card-icon">⏱️</span>
+                      <h3>Teste</h3>
+
+                      <p>
+                        Tentativas:{" "}
+                        <strong>{progress.test.attempts}</strong>
+                      </p>
+
+                      <p>
+                        Melhor resultado:{" "}
+                        <strong>
+                          {formatScore(progress.test.bestScore)}
+                        </strong>
+                      </p>
+
+                      <span
+                        className={
+                          progress.test.passed
+                            ? "progress-status approved"
+                            : "progress-status pending"
+                        }
+                      >
+                        {progress.test.passed
+                          ? "Aprovado"
+                          : "Meta não atingida"}
+                      </span>
+                    </article>
+                  </div>
+
+                  <article className="subject-achievement">
+                    <span className="achievement-icon">
+                      {progress.achievement.unlocked ? "🏆" : "🔒"}
+                    </span>
+
+                    <div>
+                      <h3>
+                        Conquista de {data.subject.name}
+                      </h3>
+
+                      <p>
+                        Alcance pelo menos {progress.threshold}% no
+                        Treino e no Teste para desbloquear esta conquista.
+                      </p>
+
+                      <span
+                        className={
+                          progress.achievement.unlocked
+                            ? "achievement-status unlocked"
+                            : "achievement-status locked"
+                        }
+                      >
+                        {progress.achievement.unlocked
+                          ? "Conquista desbloqueada"
+                          : "Conquista pendente"}
+                      </span>
+
+                      {progress.achievement.achievedAt && (
+                        <p className="achievement-date">
+                          Desbloqueada em{" "}
+                          {formatDate(progress.achievement.achievedAt)}
+                        </p>
+                      )}
+                    </div>
+                  </article>
+                </>
+              )}
+            </section>
           </>
         )}
       </section>

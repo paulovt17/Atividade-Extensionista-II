@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -32,6 +31,14 @@ enum AttemptStatus {
   EXPIRED
 }
 
+enum QuestionUnit {
+  NUMEROS
+  ALGEBRA
+  GEOMETRIA
+  GRANDEZAS_E_MEDIDAS
+  PROBABILIDADE_E_ESTATISTICA
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -40,9 +47,9 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  attempts         Attempt[]
-  achievements    UserAchievement[]
-  gradeBadges      UserGradeBadge[]
+  attempts     Attempt[]
+  achievements UserAchievement[]
+  gradeBadges  UserGradeBadge[]
 }
 
 model EducationStage {
@@ -94,8 +101,8 @@ model GradeSubject {
   gradeId   String
   subjectId String
 
-  grade       Grade       @relation(fields: [gradeId], references: [id], onDelete: Restrict)
-  subject     Subject     @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  grade       Grade        @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  subject     Subject      @relation(fields: [subjectId], references: [id], onDelete: Restrict)
   questions   Question[]
   achievement Achievement?
 
@@ -105,18 +112,19 @@ model GradeSubject {
 }
 
 model Question {
-  id              String             @id @default(cuid())
-  gradeSubjectId  String
-  statement       String             @db.Text
-  explanation     String             @db.Text
-  referenceUrl    String?
-  difficulty      QuestionDifficulty
+  id               String             @id @default(cuid())
+  gradeSubjectId   String
+  statement        String             @db.Text
+  explanation      String             @db.Text
+  referenceUrl     String?
+  difficulty       QuestionDifficulty
   timeLimitSeconds Int
-  isActive        Boolean            @default(true)
+  isActive         Boolean            @default(true)
 
   gradeSubject     GradeSubject      @relation(fields: [gradeSubjectId], references: [id], onDelete: Restrict)
   options          AnswerOption[]
   attemptQuestions AttemptQuestion[]
+  unit             QuestionUnit
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -125,38 +133,38 @@ model Question {
 }
 
 model AnswerOption {
-  id          String  @id @default(cuid())
-  questionId  String
-  text        String  @db.Text
-  isCorrect   Boolean @default(false)
+  id           String  @id @default(cuid())
+  questionId   String
+  text         String  @db.Text
+  isCorrect    Boolean @default(false)
   displayOrder Int
 
   question       Question                @relation(fields: [questionId], references: [id], onDelete: Cascade)
   attemptOptions AttemptQuestionOption[]
 
-  @@unique([questionId, displayOrder])
-
   selectedInAnswers AttemptAnswer[]
+
+  @@unique([questionId, displayOrder])
 }
 
 model Attempt {
-  id              String        @id @default(cuid())
-  userId          String
-  gradeId         String
-  subjectId       String?
-  mode            AttemptMode
-  status          AttemptStatus @default(IN_PROGRESS)
-  totalQuestions  Int
-  correctAnswers  Int           @default(0)
-  scorePercentage Float         @default(0)
+  id                 String        @id @default(cuid())
+  userId             String
+  gradeId            String
+  subjectId          String?
+  mode               AttemptMode
+  status             AttemptStatus @default(IN_PROGRESS)
+  totalQuestions     Int
+  correctAnswers     Int           @default(0)
+  scorePercentage    Float         @default(0)
   averageTimeSeconds Float?
-  durationSeconds Int?
-  startedAt       DateTime      @default(now())
-  completedAt     DateTime?
+  durationSeconds    Int?
+  startedAt          DateTime      @default(now())
+  completedAt        DateTime?
 
-  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
-  grade     Grade     @relation(fields: [gradeId], references: [id], onDelete: Restrict)
-  subject   Subject?  @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  user      User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  grade     Grade             @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  subject   Subject?          @relation(fields: [subjectId], references: [id], onDelete: Restrict)
   questions AttemptQuestion[]
 
   createdAt DateTime @default(now())
@@ -179,8 +187,8 @@ model AttemptQuestion {
   answeredAt           DateTime?
   timeSpentSeconds     Int?
 
-  attempt  Attempt       @relation(fields: [attemptId], references: [id], onDelete: Cascade)
-  question Question      @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  attempt  Attempt                 @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question                @relation(fields: [questionId], references: [id], onDelete: Restrict)
   options  AttemptQuestionOption[]
   answer   AttemptAnswer?
 
@@ -189,15 +197,15 @@ model AttemptQuestion {
 }
 
 model AttemptQuestionOption {
-  id                   String  @id @default(cuid())
-  attemptQuestionId    String
-  answerOptionId       String
-  optionTextSnapshot   String  @db.Text
-  isCorrectSnapshot    Boolean
-  displayOrder         Int
+  id                 String  @id @default(cuid())
+  attemptQuestionId  String
+  answerOptionId     String
+  optionTextSnapshot String  @db.Text
+  isCorrectSnapshot  Boolean
+  displayOrder       Int
 
   attemptQuestion AttemptQuestion @relation(fields: [attemptQuestionId], references: [id], onDelete: Cascade)
-  answerOption    AnswerOption     @relation(fields: [answerOptionId], references: [id], onDelete: Restrict)
+  answerOption    AnswerOption    @relation(fields: [answerOptionId], references: [id], onDelete: Restrict)
 
   @@unique([attemptQuestionId, displayOrder])
   @@unique([attemptQuestionId, answerOptionId])
@@ -253,12 +261,12 @@ model GradeBadge {
 }
 
 model UserGradeBadge {
-  id          String   @id @default(cuid())
-  userId      String
+  id           String   @id @default(cuid())
+  userId       String
   gradeBadgeId String
-  achievedAt  DateTime @default(now())
+  achievedAt   DateTime @default(now())
 
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   gradeBadge GradeBadge @relation(fields: [gradeBadgeId], references: [id], onDelete: Restrict)
 
   @@unique([userId, gradeBadgeId])

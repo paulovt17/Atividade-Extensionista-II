@@ -7,6 +7,7 @@ import Register from "../pages/Register/Register";
 import Fundamental1 from "../pages/Fundamental1/Fundamental1";
 import Fundamental1Year from "../pages/Fundamental1/Fundamental1Year";
 import Subject from "../pages/Fundamental1/Subject/Subject";
+import Attempt from "../pages/Fundamental1/Attempt/Attempt";
 
 import ProtectedRoute from "./ProtectedRoute";
 import PublicRoute from "./PublicRoute";
@@ -25,8 +26,8 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/fundamental-1" element={<Fundamental1 />} />
         <Route path="/fundamental-1/:ano" element={<Fundamental1Year />} />
-        <Route path="/fundamental-1/:ano/:materia" element={<Subject />}
-/>
+        <Route path="/fundamental-1/:ano/:materia" element={<Subject />}/>
+        <Route path="/fundamental-1/:ano/:materia/atividade/:attemptId" element={<Attempt />} />
       </Route>
 
       {/* Rotas inexistentes */}

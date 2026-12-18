@@ -3,6 +3,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 
 import { prisma } from "../../lib/prisma.js";
+import { checkAttemptAchievements } from "./achievements.service.js";
 
 const startAttemptSchema = z.object({
   mode: z.enum(["TRAINING", "TEST"]),
@@ -25,11 +26,12 @@ function shuffleArray<T>(array: T[]): T[] {
   return shuffled;
 }
 
+
 async function completeAttemptIfResolved(
   attemptId: string,
   userId: string
 ): Promise<void> {
-  await prisma.$transaction(async (transaction) => {
+  const completed = await prisma.$transaction(async (transaction) => {
     const attempt = await transaction.attempt.findFirst({
       where: {
         id: attemptId,
@@ -57,15 +59,13 @@ async function completeAttemptIfResolved(
     });
 
     if (!attempt || attempt.questions.length !== attempt.totalQuestions) {
-      return;
+      return false;
     }
 
     const now = Date.now();
 
     const allResolved = attempt.questions.every((question) => {
-      if (question.answer) {
-        return true;
-      }
+      if (question.answer) return true;
 
       if (
         attempt.mode !== "TRAINING" &&
@@ -80,9 +80,7 @@ async function completeAttemptIfResolved(
       return false;
     });
 
-    if (!allResolved) {
-      return;
-    }
+    if (!allResolved) return false;
 
     const completedAt = new Date();
 
@@ -95,10 +93,7 @@ async function completeAttemptIfResolved(
     ).length;
 
     const scorePercentage = Number(
-      (
-        (correctAnswers / attempt.totalQuestions) *
-        100
-      ).toFixed(2)
+      ((correctAnswers / attempt.totalQuestions) * 100).toFixed(2)
     );
 
     const answeredTimes = answeredQuestions
@@ -125,7 +120,8 @@ async function completeAttemptIfResolved(
         status: "COMPLETED",
         completedAt,
         durationSeconds: Math.floor(
-          (completedAt.getTime() - attempt.startedAt.getTime()) / 1000
+          (completedAt.getTime() -
+            (attempt.startedAt ?? completedAt).getTime()) / 1000
         ),
         correctAnswers,
         scorePercentage,
@@ -133,11 +129,15 @@ async function completeAttemptIfResolved(
       },
     });
 
-    if (updateResult.count !== 1) {
-      return;
-    }
+    return updateResult.count === 1;
   });
+
+  // Executa somente depois que a transação foi confirmada.
+  if (completed) {
+    await checkAttemptAchievements(attemptId, userId);
+  }
 }
+
 
 
 const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
@@ -914,6 +914,7 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
           },
         };
       });
+      await checkAttemptAchievements(attemptId, userId);
 
       if (result.error === "NOT_FOUND") {
         return reply.code(404).send({
@@ -1294,7 +1295,205 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
       };
     }
   );
+ 
 
+  fastify.get(
+    "/achievements",
+    {
+      preHandler: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const userId = request.user.sub;
+
+      const [subjectAchievements, gradeBadges] = await Promise.all([
+        prisma.userAchievement.findMany({
+          where: { userId },
+          include: {
+            achievement: {
+              include: {
+                gradeSubject: {
+                  include: {
+                    grade: {
+                      include: {
+                        stage: true,
+                      },
+                    },
+                    subject: true,
+                  },
+                },
+              },
+            },
+          },
+          orderBy: {
+            achievedAt: "desc",
+          },
+        }),
+
+        prisma.userGradeBadge.findMany({
+          where: { userId },
+          include: {
+            gradeBadge: {
+              include: {
+                grade: {
+                  include: {
+                    stage: true,
+                  },
+                },
+              },
+            },
+          },
+          orderBy: {
+            achievedAt: "desc",
+          },
+        }),
+      ]);
+
+      return reply.send({
+        subjectAchievements: subjectAchievements.map((item) => ({
+          id: item.achievement.id,
+          name: item.achievement.name,
+          description: item.achievement.description,
+          achievedAt: item.achievedAt,
+          grade: item.achievement.gradeSubject.grade.name,
+          gradeCode: item.achievement.gradeSubject.grade.code,
+          stage: item.achievement.gradeSubject.grade.stage.name,
+          subject: item.achievement.gradeSubject.subject.name,
+          threshold: item.achievement.threshold,
+        })),
+
+        gradeBadges: gradeBadges.map((item) => ({
+          id: item.gradeBadge.id,
+          name: item.gradeBadge.name,
+          description: item.gradeBadge.description,
+          achievedAt: item.achievedAt,
+          grade: item.gradeBadge.grade.name,
+          gradeCode: item.gradeBadge.grade.code,
+          stage: item.gradeBadge.grade.stage.name,
+        })),
+      });
+    }
+  );
+
+
+  fastify.get(
+    "/grades/:gradeCode/subjects/:subjectCode/progress",
+    {
+      preHandler: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const paramsSchema = z.object({
+        gradeCode: z.string().min(1),
+        subjectCode: z.string().min(1),
+      });
+
+      const parsed = paramsSchema.safeParse(request.params);
+
+      if (!parsed.success) {
+        return reply.status(400).send({
+          message: "Parâmetros inválidos.",
+        });
+      }
+
+      const { gradeCode, subjectCode } = parsed.data;
+      const userId = request.user.sub;
+
+      const gradeSubject = await prisma.gradeSubject.findFirst({
+        where: {
+          grade: { code: gradeCode },
+          subject: { code: subjectCode },
+        },
+        include: {
+          grade: true,
+          subject: true,
+          achievement: true,
+        },
+      });
+
+      if (!gradeSubject) {
+        return reply.status(404).send({
+          message: "Matéria não encontrada para este ano escolar.",
+        });
+      }
+
+      const attempts = await prisma.attempt.findMany({
+        where: {
+          userId,
+          gradeId: gradeSubject.gradeId,
+          subjectId: gradeSubject.subjectId,
+          status: "COMPLETED",
+          mode: {
+            in: ["TRAINING", "TEST"],
+          },
+        },
+        select: {
+          mode: true,
+          scorePercentage: true,
+          completedAt: true,
+        },
+        orderBy: {
+          completedAt: "desc",
+        },
+      });
+
+      const trainingAttempts = attempts.filter(
+        (attempt) => attempt.mode === "TRAINING"
+      );
+
+      const testAttempts = attempts.filter(
+        (attempt) => attempt.mode === "TEST"
+      );
+
+      const threshold = gradeSubject.achievement?.threshold ?? 70;
+
+      const bestTrainingScore = trainingAttempts.length
+        ? Math.max(...trainingAttempts.map((attempt) => attempt.scorePercentage))
+        : null;
+
+      const bestTestScore = testAttempts.length
+        ? Math.max(...testAttempts.map((attempt) => attempt.scorePercentage))
+        : null;
+
+      const achievement = gradeSubject.achievement
+        ? await prisma.userAchievement.findUnique({
+            where: {
+              userId_achievementId: {
+                userId,
+                achievementId: gradeSubject.achievement.id,
+              },
+            },
+            select: {
+              achievedAt: true,
+            },
+          })
+        : null;
+
+      return reply.send({
+        grade: {
+          name: gradeSubject.grade.name,
+          code: gradeSubject.grade.code,
+        },
+        subject: {
+          name: gradeSubject.subject.name,
+          code: gradeSubject.subject.code,
+        },
+        threshold,
+        training: {
+          attempts: trainingAttempts.length,
+          bestScore: bestTrainingScore,
+          passed: bestTrainingScore !== null && bestTrainingScore >= threshold,
+        },
+        test: {
+          attempts: testAttempts.length,
+          bestScore: bestTestScore,
+          passed: bestTestScore !== null && bestTestScore >= threshold,
+        },
+        achievement: {
+          unlocked: achievement !== null,
+          achievedAt: achievement?.achievedAt ?? null,
+        },
+      });
+    }
+  );
 
 };
 

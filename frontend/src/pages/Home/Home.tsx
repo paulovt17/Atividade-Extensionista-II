@@ -1,8 +1,34 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import { api } from "../../services/api";
 import "./Home.scss";
+
+interface SubjectAchievement {
+  id: string;
+  name: string;
+  description: string;
+  achievedAt: string;
+  grade: string;
+  gradeCode: string;
+  stage: string;
+  subject: string;
+  threshold: number;
+}
+
+interface GradeBadge {
+  id: string;
+  name: string;
+  description: string;
+  achievedAt: string;
+  grade: string;
+}
+
+interface AchievementsResponse {
+  subjectAchievements: SubjectAchievement[];
+  gradeBadges: GradeBadge[];
+}
 
 const learningLevels = [
   {
@@ -28,12 +54,47 @@ const learningLevels = [
   },
 ];
 
+function formatDate(date: string) {
+  return new Date(date).toLocaleDateString("pt-BR");
+}
+
 function Home() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const [achievements, setAchievements] =
+    useState<AchievementsResponse>({
+      subjectAchievements: [],
+      gradeBadges: [],
+    });
+
+  const [achievementsLoading, setAchievementsLoading] = useState(true);
+  const [achievementsError, setAchievementsError] = useState("");
+
+  useEffect(() => {
+    async function loadAchievements() {
+      try {
+        const data = await api<AchievementsResponse>(
+          "/education/achievements"
+        );
+
+        setAchievements(data);
+      } catch (err) {
+        setAchievementsError(
+          err instanceof Error
+            ? err.message
+            : "Não foi possível carregar suas conquistas."
+        );
+      } finally {
+        setAchievementsLoading(false);
+      }
+    }
+
+    loadAchievements();
+  }, []);
 
   async function handleLogout() {
     setError("");
@@ -52,6 +113,10 @@ function Home() {
       setLoading(false);
     }
   }
+
+  const totalAchievements =
+    achievements.subjectAchievements.length +
+    achievements.gradeBadges.length;
 
   return (
     <main className="home-page">
@@ -104,7 +169,6 @@ function Home() {
         </div>
 
         <div className="home-level-grid">
-
           {learningLevels.map((level) => {
             const content = (
               <>
@@ -121,7 +185,9 @@ function Home() {
                 <p>{level.description}</p>
 
                 <span className="level-card-action">
-                  {level.id === "fundamental-1" ? "Acessar →" : "Em breve"}
+                  {level.id === "fundamental-1"
+                    ? "Acessar →"
+                    : "Em breve"}
                 </span>
               </>
             );
@@ -144,26 +210,96 @@ function Home() {
               </article>
             );
           })}
-
         </div>
       </section>
 
       <section className="home-achievements">
-        <div className="achievement-icon" aria-hidden="true">
-          🏆
+        <div className="achievement-header">
+          <div className="achievement-icon" aria-hidden="true">
+            🏆
+          </div>
+
+          <div className="achievement-content">
+            <h2>Minhas conquistas</h2>
+            <p>
+              Acompanhe suas medalhas e descubra o que você
+              pode conquistar durante seus estudos.
+            </p>
+          </div>
+
+          {!achievementsLoading && (
+            <span className="achievement-count">
+              {totalAchievements}{" "}
+              {totalAchievements === 1 ? "conquista" : "conquistas"}
+            </span>
+          )}
         </div>
 
-        <div className="achievement-content">
-          <h2>Minhas conquistas</h2>
-          <p>
-            Acompanhe suas medalhas e descubra o que você
-            pode conquistar durante seus estudos.
+        {achievementsLoading && (
+          <p className="achievement-message">
+            Carregando suas conquistas...
           </p>
-        </div>
+        )}
 
-        <span className="achievement-status">
-          Em breve
-        </span>
+        {achievementsError && (
+          <p className="achievement-error" role="alert">
+            {achievementsError}
+          </p>
+        )}
+
+        {!achievementsLoading && !achievementsError && (
+          <>
+            {totalAchievements === 0 ? (
+              <div className="achievement-empty">
+                <span>🎯</span>
+                <p>
+                  Você ainda não desbloqueou conquistas.
+                  Continue estudando para ganhar sua primeira medalha!
+                </p>
+              </div>
+            ) : (
+              <div className="achievement-list">
+                {achievements.subjectAchievements.map((achievement) => (
+                  <article
+                    className="achievement-card"
+                    key={achievement.id}
+                  >
+                    <span className="achievement-card-icon">🥇</span>
+
+                    <div>
+                      <h3>{achievement.name}</h3>
+                      <p>{achievement.description}</p>
+                      <span>
+                        {achievement.stage} • {achievement.grade}
+                      </span>
+                      <small>
+                        Conquistada em {formatDate(achievement.achievedAt)}
+                      </small>
+                    </div>
+                  </article>
+                ))}
+
+                {achievements.gradeBadges.map((badge) => (
+                  <article
+                    className="achievement-card grade-badge-card"
+                    key={badge.id}
+                  >
+                    <span className="achievement-card-icon">🏆</span>
+
+                    <div>
+                      <h3>{badge.name}</h3>
+                      <p>{badge.description}</p>
+                      <span>{badge.grade}</span>
+                      <small>
+                        Conquistada em {formatDate(badge.achievedAt)}
+                      </small>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </>
+        )}
       </section>
 
       {error && (

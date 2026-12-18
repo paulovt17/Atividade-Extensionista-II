@@ -170,16 +170,20 @@
   max-width: 1160px;
   margin: 20px auto 50px;
   padding: 24px 28px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
   background: #ffffff;
 }
 
+.achievement-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
 .achievement-icon {
   font-size: 42px;
+  flex-shrink: 0;
 }
 
 .achievement-content {
@@ -198,10 +202,97 @@
   }
 }
 
-.achievement-status {
-  color: #64748b;
+.achievement-count {
+  padding: 8px 12px;
+  border-radius: 20px;
+  background: #e8edff;
+  color: #263b80;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.achievement-message,
+.achievement-error {
+  margin-top: 22px;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.achievement-error {
+  color: #b91c1c;
+}
+
+.achievement-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding: 18px;
+  border-radius: 10px;
+  background: #f5f7fb;
+
+  span {
+    font-size: 26px;
+  }
+
+  p {
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+}
+
+.achievement-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.achievement-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+
+  > div {
+    min-width: 0;
+  }
+
+  h3 {
+    margin-bottom: 6px;
+    color: #263b80;
+    font-size: 15px;
+  }
+
+  p {
+    margin-bottom: 8px;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  span:not(.achievement-card-icon) {
+    display: block;
+    margin-bottom: 6px;
+    color: #5368ad;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  small {
+    color: #94a3b8;
+    font-size: 12px;
+  }
+}
+
+.achievement-card-icon {
+  font-size: 30px;
+  flex-shrink: 0;
 }
 
 .home-error {
@@ -231,6 +322,10 @@
   .home-achievements {
     margin-right: 20px;
     margin-left: 20px;
+  }
+
+  .achievement-list {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -293,17 +388,20 @@
   }
 
   .home-achievements {
-    align-items: flex-start;
-    flex-wrap: wrap;
     margin: 16px;
     padding: 20px;
+  }
+
+  .achievement-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
   }
 
   .achievement-content {
     flex-basis: calc(100% - 70px);
   }
 
-  .achievement-status {
+  .achievement-count {
     margin-left: 62px;
   }
 }
