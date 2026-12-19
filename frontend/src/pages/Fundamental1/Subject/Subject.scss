@@ -257,6 +257,26 @@
   font-size: 0.85rem;
 }
 
+.subject-history-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 16px 0 24px;
+  padding: 11px 18px;
+  border: 1px solid #d5dce8;
+  border-radius: 8px;
+  color: #334155;
+  background: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  transition: 0.2s ease;
+
+  &:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+  }
+}
+
 @media (max-width: 600px) {
   .progress-cards {
     grid-template-columns: 1fr;

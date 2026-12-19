@@ -226,17 +226,104 @@ function Attempt() {
   }, [attemptId, currentQuestionId]);
 
   useEffect(() => {
-    if (!isTest || !currentQuestion?.timer) return;
+    if (
+      !isTest ||
+      !attemptId ||
+      !currentQuestionId ||
+      !currentQuestion?.timer ||
+      currentQuestion.status === "ANSWERED" ||
+      currentQuestion.status === "CORRECTED" ||
+      currentQuestion.status === "EXPIRED"
+    ) {
+      return;
+    }
 
-    const interval = window.setInterval(() => {
-      setRemainingSeconds((previous) => {
-        if (previous === null || previous <= 0) return 0;
-        return previous - 1;
-      });
-    }, 1000);
+    const deadlineTime = Date.parse(currentQuestion.timer.deadlineAt);
+    let zeroStateHandled = false;
+    let syncInProgress = false;
 
-    return () => window.clearInterval(interval);
-  }, [isTest, currentQuestion?.id]);
+    async function synchronizeExpiredQuestion() {
+      if (syncInProgress) return;
+
+      syncInProgress = true;
+
+      try {
+        const [questionResponse, overviewResponse] = await Promise.all([
+          api<AttemptQuestionResponse>(
+            `/education/attempts/${attemptId}/questions/${currentQuestionId}`
+          ),
+          api<AttemptOverviewResponse>(
+            `/education/attempts/${attemptId}`
+          ),
+        ]);
+
+        setCurrentQuestion(questionResponse.question);
+        setSelectedOptionId(questionResponse.question.selectedOptionId);
+
+        if (questionResponse.question.timer) {
+          setRemainingSeconds(
+            questionResponse.question.timer.remainingSeconds
+          );
+        }
+
+        setQuestions(overviewResponse.questions);
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Não foi possível sincronizar o tempo da questão."
+        );
+      } finally {
+        syncInProgress = false;
+      }
+    }
+
+    function updateRemainingTime() {
+      const remaining = Number.isNaN(deadlineTime)
+        ? 0
+        : Math.max(0, Math.ceil((deadlineTime - Date.now()) / 1000));
+
+      setRemainingSeconds(remaining);
+
+      if (remaining === 0) {
+        setCurrentQuestion((previous) =>
+          previous ? { ...previous, status: "EXPIRED" } : previous
+        );
+
+        if (!zeroStateHandled) {
+          zeroStateHandled = true;
+          void synchronizeExpiredQuestion();
+        }
+      }
+    }
+
+    function synchronizeWhenVisible() {
+      updateRemainingTime();
+
+      if (document.visibilityState === "visible") {
+        void synchronizeExpiredQuestion();
+      }
+    }
+
+    updateRemainingTime();
+
+    const interval = window.setInterval(updateRemainingTime, 250);
+    document.addEventListener("visibilitychange", synchronizeWhenVisible);
+    window.addEventListener("focus", synchronizeWhenVisible);
+
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", synchronizeWhenVisible);
+      window.removeEventListener("focus", synchronizeWhenVisible);
+    };
+  }, [
+    isTest,
+    attemptId,
+    currentQuestionId,
+    currentQuestion?.id,
+    currentQuestion?.status,
+    currentQuestion?.timer?.deadlineAt,
+  ]);
 
   async function submitAnswer() {
     if (

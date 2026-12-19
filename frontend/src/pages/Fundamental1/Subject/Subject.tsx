@@ -334,6 +334,12 @@ function Subject() {
                   Acompanhe seu desempenho nesta matéria.
                 </p>
               </div>
+              <Link
+                to="/historico"
+                className="subject-history-link"
+              >
+                📋 Consultar meu histórico
+              </Link>
 
               {progressLoading && (
                 <p className="subject-message">

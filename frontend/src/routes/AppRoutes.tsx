@@ -8,6 +8,8 @@ import Fundamental1 from "../pages/Fundamental1/Fundamental1";
 import Fundamental1Year from "../pages/Fundamental1/Fundamental1Year";
 import Subject from "../pages/Fundamental1/Subject/Subject";
 import Attempt from "../pages/Fundamental1/Attempt/Attempt";
+import History from "../pages/History/History";
+import AttemptResult from "../pages/History/AttemptResult";
 
 import ProtectedRoute from "./ProtectedRoute";
 import PublicRoute from "./PublicRoute";
@@ -15,19 +17,35 @@ import PublicRoute from "./PublicRoute";
 function AppRoutes() {
   return (
     <Routes>
-      {/* Rotas públicas: login e cadastro */}
+      {/* Rotas públicas */}
       <Route element={<PublicRoute />}>
         <Route path="/login" element={<Login />} />
         <Route path="/cadastro" element={<Register />} />
       </Route>
 
-      {/* Rotas protegidas: somente usuários autenticados */}
+      {/* Rotas protegidas */}
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<Home />} />
+
+        <Route path="/historico" element={<History />} />
+        <Route
+          path="/historico/:attemptId"
+          element={<AttemptResult />}
+        />
+
         <Route path="/fundamental-1" element={<Fundamental1 />} />
-        <Route path="/fundamental-1/:ano" element={<Fundamental1Year />} />
-        <Route path="/fundamental-1/:ano/:materia" element={<Subject />}/>
-        <Route path="/fundamental-1/:ano/:materia/atividade/:attemptId" element={<Attempt />} />
+        <Route
+          path="/fundamental-1/:ano"
+          element={<Fundamental1Year />}
+        />
+        <Route
+          path="/fundamental-1/:ano/:materia"
+          element={<Subject />}
+        />
+        <Route
+          path="/fundamental-1/:ano/:materia/atividade/:attemptId"
+          element={<Attempt />}
+        />
       </Route>
 
       {/* Rotas inexistentes */}

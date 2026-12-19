@@ -27,119 +27,6 @@ function shuffleArray<T>(array: T[]): T[] {
 }
 
 
-async function completeAttemptIfResolved(
-  attemptId: string,
-  userId: string
-): Promise<void> {
-  const completed = await prisma.$transaction(async (transaction) => {
-    const attempt = await transaction.attempt.findFirst({
-      where: {
-        id: attemptId,
-        userId,
-        status: "IN_PROGRESS",
-      },
-      select: {
-        id: true,
-        mode: true,
-        totalQuestions: true,
-        startedAt: true,
-        questions: {
-          select: {
-            startedAt: true,
-            timeLimitSeconds: true,
-            timeSpentSeconds: true,
-            answer: {
-              select: {
-                isCorrect: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    if (!attempt || attempt.questions.length !== attempt.totalQuestions) {
-      return false;
-    }
-
-    const now = Date.now();
-
-    const allResolved = attempt.questions.every((question) => {
-      if (question.answer) return true;
-
-      if (
-        attempt.mode !== "TRAINING" &&
-        question.startedAt &&
-        now >=
-          question.startedAt.getTime() +
-            question.timeLimitSeconds * 1000
-      ) {
-        return true;
-      }
-
-      return false;
-    });
-
-    if (!allResolved) return false;
-
-    const completedAt = new Date();
-
-    const answeredQuestions = attempt.questions.filter(
-      (question) => question.answer !== null
-    );
-
-    const correctAnswers = answeredQuestions.filter(
-      (question) => question.answer?.isCorrect === true
-    ).length;
-
-    const scorePercentage = Number(
-      ((correctAnswers / attempt.totalQuestions) * 100).toFixed(2)
-    );
-
-    const answeredTimes = answeredQuestions
-      .filter((question) => question.timeSpentSeconds !== null)
-      .map((question) => question.timeSpentSeconds as number);
-
-    const averageTimeSeconds =
-      attempt.mode !== "TRAINING" && answeredTimes.length > 0
-        ? Number(
-            (
-              answeredTimes.reduce((total, time) => total + time, 0) /
-              answeredTimes.length
-            ).toFixed(2)
-          )
-        : null;
-
-    const updateResult = await transaction.attempt.updateMany({
-      where: {
-        id: attempt.id,
-        userId,
-        status: "IN_PROGRESS",
-      },
-      data: {
-        status: "COMPLETED",
-        completedAt,
-        durationSeconds: Math.floor(
-          (completedAt.getTime() -
-            (attempt.startedAt ?? completedAt).getTime()) / 1000
-        ),
-        correctAnswers,
-        scorePercentage,
-        averageTimeSeconds,
-      },
-    });
-
-    return updateResult.count === 1;
-  });
-
-  // Executa somente depois que a transação foi confirmada.
-  if (completed) {
-    await checkAttemptAchievements(attemptId, userId);
-  }
-}
-
-
-
 const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.post(
     "/grades/:gradeCode/subjects/:subjectCode/attempts",
@@ -524,10 +411,6 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
 
       const isExpired =
         !attemptQuestion.answer && now >= deadlineAt;
-      
-      if (isExpired) {
-        await completeAttemptIfResolved(attempt.id, userId);
-      }
 
       let status: "IN_PROGRESS" | "ANSWERED" | "EXPIRED";
 
@@ -732,7 +615,6 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
         throw error;
       }
 
-      await completeAttemptIfResolved(attempt.id, userId);
       // No Teste, não revelamos a correção.
       if (attempt.mode !== "TRAINING") {
         return reply.code(200).send({
@@ -946,7 +828,6 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
       };
 
       const userId = request.user.sub;
-      await completeAttemptIfResolved(attemptId, userId);
 
       const attempt = await prisma.attempt.findFirst({
         where: {
@@ -1244,6 +1125,7 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
 
       const where = {
         userId,
+        status: "COMPLETED" as const,
       };
 
       const [attempts, total] = await prisma.$transaction([
@@ -1293,6 +1175,38 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
           totalPages: Math.ceil(total / limit),
         },
       };
+    }
+  );
+
+  fastify.delete(
+    "/attempts/:attemptId",
+    {
+      preHandler: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const { attemptId } = request.params as {
+        attemptId: string;
+      };
+
+      const userId = request.user.sub;
+
+      const result = await prisma.attempt.deleteMany({
+        where: {
+          id: attemptId,
+          userId,
+          status: "COMPLETED",
+        },
+      });
+
+      if (result.count === 0) {
+        return reply.code(404).send({
+          message: "Atividade não encontrada ou não pode ser excluída.",
+        });
+      }
+
+      return reply.code(200).send({
+        message: "Atividade excluída do histórico com sucesso.",
+      });
     }
   );
  
