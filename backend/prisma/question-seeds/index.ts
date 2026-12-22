@@ -14,6 +14,26 @@ import { questions as cienciasQuartoAnoQuestions } from "./fundamental-1/4-ano/c
 import { questions as matematicaQuintoAnoQuestions } from "./fundamental-1/5-ano/matematica.js";
 import { questions as portuguesQuintoAnoQuestions } from "./fundamental-1/5-ano/portugues.js";
 import { questions as cienciasQuintoAnoQuestions } from "./fundamental-1/5-ano/ciencias.js";
+import { questions as matematica6AnoQuestions } from "./fundamental-2/6-ano/matematica.js";
+import { questions as portugues6AnoQuestions } from "./fundamental-2/6-ano/portugues.js";
+import { questions as ciencias6AnoQuestions } from "./fundamental-2/6-ano/ciencias.js";
+import { questions as historia6AnoQuestions } from "./fundamental-2/6-ano/historia.js";
+import { questions as geografia6AnoQuestions } from "./fundamental-2/6-ano/geografia.js";
+import { questions as matematica7AnoQuestions } from "./fundamental-2/7-ano/matematica.js";
+import { questions as portugues7AnoQuestions } from "./fundamental-2/7-ano/portugues.js";
+import { questions as ciencias7AnoQuestions } from "./fundamental-2/7-ano/ciencias.js";
+import { questions as historia7AnoQuestions } from "./fundamental-2/7-ano/historia.js";
+import { questions as geografia7AnoQuestions } from "./fundamental-2/7-ano/geografia.js";
+import { questions as matematica8AnoQuestions } from "./fundamental-2/8-ano/matematica.js";
+import { questions as portugues8AnoQuestions } from "./fundamental-2/8-ano/portugues.js";
+import { questions as ciencias8AnoQuestions } from "./fundamental-2/8-ano/ciencias.js";
+import { questions as historia8AnoQuestions } from "./fundamental-2/8-ano/historia.js";
+import { questions as geografia8AnoQuestions } from "./fundamental-2/8-ano/geografia.js";
+import { questions as matematica9AnoQuestions } from "./fundamental-2/9-ano/matematica.js";
+import { questions as portugues9AnoQuestions } from "./fundamental-2/9-ano/portugues.js";
+import { questions as ciencias9AnoQuestions } from "./fundamental-2/9-ano/ciencias.js";
+import { questions as historia9AnoQuestions } from "./fundamental-2/9-ano/historia.js";
+import { questions as geografia9AnoQuestions } from "./fundamental-2/9-ano/geografia.js";
 import type {
   QuestionSeedSet,
   SeedQuestion,
@@ -109,6 +129,126 @@ const registeredSets: readonly QuestionSeedSet[] = [
     gradeCode: "5-ano",
     subjectCode: "ciencias",
     questions: cienciasQuintoAnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "6-ano",
+    subjectCode: "matematica",
+    questions: matematica6AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "6-ano",
+    subjectCode: "portugues",
+    questions: portugues6AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "6-ano",
+    subjectCode: "ciencias",
+    questions: ciencias6AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "6-ano",
+    subjectCode: "historia",
+    questions: historia6AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "6-ano",
+    subjectCode: "geografia",
+    questions: geografia6AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "7-ano",
+    subjectCode: "matematica",
+    questions: matematica7AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "7-ano",
+    subjectCode: "portugues",
+    questions: portugues7AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "7-ano",
+    subjectCode: "ciencias",
+    questions: ciencias7AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "7-ano",
+    subjectCode: "historia",
+    questions: historia7AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "7-ano",
+    subjectCode: "geografia",
+    questions: geografia7AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "8-ano",
+    subjectCode: "matematica",
+    questions: matematica8AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "8-ano",
+    subjectCode: "portugues",
+    questions: portugues8AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "8-ano",
+    subjectCode: "ciencias",
+    questions: ciencias8AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "8-ano",
+    subjectCode: "historia",
+    questions: historia8AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "8-ano",
+    subjectCode: "geografia",
+    questions: geografia8AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "9-ano",
+    subjectCode: "matematica",
+    questions: matematica9AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "9-ano",
+    subjectCode: "portugues",
+    questions: portugues9AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "9-ano",
+    subjectCode: "ciencias",
+    questions: ciencias9AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "9-ano",
+    subjectCode: "historia",
+    questions: historia9AnoQuestions,
+  },
+  {
+    stageCode: "fundamental-2",
+    gradeCode: "9-ano",
+    subjectCode: "geografia",
+    questions: geografia9AnoQuestions,
   },
 ];
 
