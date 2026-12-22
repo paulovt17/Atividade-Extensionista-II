@@ -1,5 +1,19 @@
 import { prisma } from "../../src/lib/prisma.js";
 import { allQuestions } from "./fundamental-1/1-ano/matematica.js";
+import { questions as portuguesPrimeiroAnoQuestions } from "./fundamental-1/1-ano/portugues.js";
+import { questions as cienciasPrimeiroAnoQuestions } from "./fundamental-1/1-ano/ciencias.js";
+import { questions as matematicaSegundoAnoQuestions } from "./fundamental-1/2-ano/matematica.js";
+import { questions as portuguesSegundoAnoQuestions } from "./fundamental-1/2-ano/portugues.js";
+import { questions as cienciasSegundoAnoQuestions } from "./fundamental-1/2-ano/ciencias.js";
+import { questions as matematicaTerceiroAnoQuestions } from "./fundamental-1/3-ano/matematica.js";
+import { questions as portuguesTerceiroAnoQuestions } from "./fundamental-1/3-ano/portugues.js";
+import { questions as cienciasTerceiroAnoQuestions } from "./fundamental-1/3-ano/ciencias.js";
+import { questions as matematicaQuartoAnoQuestions } from "./fundamental-1/4-ano/matematica.js";
+import { questions as portuguesQuartoAnoQuestions } from "./fundamental-1/4-ano/portugues.js";
+import { questions as cienciasQuartoAnoQuestions } from "./fundamental-1/4-ano/ciencias.js";
+import { questions as matematicaQuintoAnoQuestions } from "./fundamental-1/5-ano/matematica.js";
+import { questions as portuguesQuintoAnoQuestions } from "./fundamental-1/5-ano/portugues.js";
+import { questions as cienciasQuintoAnoQuestions } from "./fundamental-1/5-ano/ciencias.js";
 import type {
   QuestionSeedSet,
   SeedQuestion,
@@ -11,6 +25,90 @@ const registeredSets: readonly QuestionSeedSet[] = [
     gradeCode: "1-ano",
     subjectCode: "matematica",
     questions: allQuestions,
+  },
+  {
+    stageCode: "fundamental-1",
+    gradeCode: "1-ano",
+    subjectCode: "portugues",
+    questions: portuguesPrimeiroAnoQuestions,
+  },
+  {
+    stageCode: "fundamental-1",
+    gradeCode: "1-ano",
+    subjectCode: "ciencias",
+    questions: cienciasPrimeiroAnoQuestions,
+  },
+  {
+    stageCode: "fundamental-1",
+    gradeCode: "2-ano",
+    subjectCode: "matematica",
+    questions: matematicaSegundoAnoQuestions,
+  },
+  {
+    stageCode: "fundamental-1",
+    gradeCode: "2-ano",
+    subjectCode: "portugues",
+    questions: portuguesSegundoAnoQuestions,
+  },
+  {
+    stageCode: "fundamental-1",
+    gradeCode: "2-ano",
+    subjectCode: "ciencias",
+    questions: cienciasSegundoAnoQuestions,
+  },
+  {
+    stageCode: "fundamental-1",
+    gradeCode: "3-ano",
+    subjectCode: "matematica",
+    questions: matematicaTerceiroAnoQuestions,
+  },
+  {
+    stageCode: "fundamental-1",
+    gradeCode: "3-ano",
+    subjectCode: "portugues",
+    questions: portuguesTerceiroAnoQuestions,
+  },
+  {
+    stageCode: "fundamental-1",
+    gradeCode: "3-ano",
+    subjectCode: "ciencias",
+    questions: cienciasTerceiroAnoQuestions,
+  },
+  {
+    stageCode: "fundamental-1",
+    gradeCode: "4-ano",
+    subjectCode: "matematica",
+    questions: matematicaQuartoAnoQuestions,
+  },
+  {
+    stageCode: "fundamental-1",
+    gradeCode: "4-ano",
+    subjectCode: "portugues",
+    questions: portuguesQuartoAnoQuestions,
+  },
+  {
+    stageCode: "fundamental-1",
+    gradeCode: "4-ano",
+    subjectCode: "ciencias",
+    questions: cienciasQuartoAnoQuestions,
+  },
+  {
+    stageCode: "fundamental-1",
+    gradeCode: "5-ano",
+    subjectCode: "matematica",
+    questions: matematicaQuintoAnoQuestions,
+  },
+  {
+    stageCode: "fundamental-1",
+    gradeCode: "5-ano",
+    subjectCode: "portugues",
+    questions: portuguesQuintoAnoQuestions,
+  },
+  {
+    stageCode: "fundamental-1",
+    gradeCode: "5-ano",
+    subjectCode: "ciencias",
+    questions: cienciasQuintoAnoQuestions,
   },
 ];
 
