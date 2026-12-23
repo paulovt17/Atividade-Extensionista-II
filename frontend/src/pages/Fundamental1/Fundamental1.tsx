@@ -2,15 +2,29 @@
 import { Link } from "react-router-dom";
 import "./Fundamental1.scss";
 
-const years = [
-  { number: 1, label: "1º ano" },
-  { number: 2, label: "2º ano" },
-  { number: 3, label: "3º ano" },
-  { number: 4, label: "4º ano" },
-  { number: 5, label: "5º ano" },
-];
+type Segment = "fundamental-1" | "fundamental-2";
 
-function Fundamental1() {
+interface FundamentalProps {
+  segment?: Segment;
+}
+
+function Fundamental1({ segment = "fundamental-1" }: FundamentalProps) {
+  const years =
+    segment === "fundamental-1"
+      ? [
+          { number: 1, label: "1º ano" },
+          { number: 2, label: "2º ano" },
+          { number: 3, label: "3º ano" },
+          { number: 4, label: "4º ano" },
+          { number: 5, label: "5º ano" },
+        ]
+      : [
+          { number: 6, label: "6º ano" },
+          { number: 7, label: "7º ano" },
+          { number: 8, label: "8º ano" },
+          { number: 9, label: "9º ano" },
+        ];
+
   return (
     <main className="fundamental-page">
       <header className="fundamental-header">
@@ -24,7 +38,9 @@ function Fundamental1() {
       <section className="fundamental-content">
         <div className="fundamental-intro">
           <span className="fundamental-eyebrow">
-            ENSINO FUNDAMENTAL 1
+            {segment === "fundamental-1"
+              ? "ENSINO FUNDAMENTAL 1"
+              : "ENSINO FUNDAMENTAL 2"}
           </span>
 
           <h1>Escolha seu ano escolar</h1>
@@ -38,7 +54,7 @@ function Fundamental1() {
         <div className="fundamental-years">
           {years.map((year) => (
             <Link
-              to={`/fundamental-1/${year.number}`}
+              to={`/${segment}/${year.number}`}
               className="year-card"
               key={year.number}
             >

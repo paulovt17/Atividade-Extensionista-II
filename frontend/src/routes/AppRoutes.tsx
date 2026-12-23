@@ -8,6 +8,10 @@ import Fundamental1 from "../pages/Fundamental1/Fundamental1";
 import Fundamental1Year from "../pages/Fundamental1/Fundamental1Year";
 import Subject from "../pages/Fundamental1/Subject/Subject";
 import Attempt from "../pages/Fundamental1/Attempt/Attempt";
+import Fundamental2 from "../pages/Fundamental2/Fundamental2";
+import Fundamental2Year from "../pages/Fundamental2/Fundamental2Year";
+import Fundamental2Subject from "../pages/Fundamental2/Subject/Subject";
+import Fundamental2Attempt from "../pages/Fundamental2/Attempt/Attempt";
 import History from "../pages/History/History";
 import AttemptResult from "../pages/History/AttemptResult";
 
@@ -45,6 +49,19 @@ function AppRoutes() {
         <Route
           path="/fundamental-1/:ano/:materia/atividade/:attemptId"
           element={<Attempt />}
+        />
+        <Route path="/fundamental-2" element={<Fundamental2 />} />
+        <Route
+          path="/fundamental-2/:ano"
+          element={<Fundamental2Year />}
+        />
+        <Route
+          path="/fundamental-2/:ano/:materia"
+          element={<Fundamental2Subject />}
+        />
+        <Route
+          path="/fundamental-2/:ano/:materia/atividade/:attemptId"
+          element={<Fundamental2Attempt />}
         />
       </Route>
 

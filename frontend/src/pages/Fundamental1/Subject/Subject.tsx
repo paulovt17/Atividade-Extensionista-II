@@ -64,6 +64,14 @@ const subjectDetails: Record<
     icon: "🔬",
     description: "Explore a natureza, o corpo humano e o mundo ao seu redor.",
   },
+  historia: {
+    icon: "🏛️",
+    description: "Conheça sociedades, acontecimentos e processos históricos.",
+  },
+  geografia: {
+    icon: "🌎",
+    description: "Estude território, população, natureza e paisagens.",
+  },
 };
 
 interface StartAttemptResponse {
@@ -81,7 +89,13 @@ interface StartAttemptResponse {
   };
 }
 
-function Subject() {
+type Segment = "fundamental-1" | "fundamental-2";
+
+interface SubjectProps {
+  segment?: Segment;
+}
+
+function Subject({ segment = "fundamental-1" }: SubjectProps) {
   const { ano, materia } = useParams();
   const navigate = useNavigate();
 
@@ -92,7 +106,11 @@ function Subject() {
   const [startError, setStartError] = useState("");
 
   const gradeCode =
-    ano && /^[1-5]$/.test(ano) ? `${ano}-ano` : null;
+    ano &&
+    ((segment === "fundamental-1" && /^[1-5]$/.test(ano)) ||
+      (segment === "fundamental-2" && /^[6-9]$/.test(ano)))
+      ? `${ano}-ano`
+      : null;
 
   const subjectCode =
     materia && /^[a-z-]+$/.test(materia) ? materia : null;
@@ -193,7 +211,7 @@ function Subject() {
       );
 
       navigate(
-        `/fundamental-1/${ano}/${materia}/atividade/${response.attempt.id}`
+        `/${segment}/${ano}/${materia}/atividade/${response.attempt.id}`
       );
     } catch (error) {
       setStartError(
@@ -207,11 +225,11 @@ function Subject() {
   }
 
   if (!gradeCode) {
-    return <Navigate to="/fundamental-1" replace />;
+    return <Navigate to={`/${segment}`} replace />;
   }
 
   if (!subjectCode) {
-    return <Navigate to={`/fundamental-1/${ano}`} replace />;
+    return <Navigate to={`/${segment}/${ano}`} replace />;
   }
 
   const details = subjectDetails[subjectCode];
@@ -230,7 +248,7 @@ function Subject() {
     <main className="subject-page">
       <header className="subject-header">
         <Link
-          to={`/fundamental-1/${ano}`}
+          to={`/${segment}/${ano}`}
           className="subject-back"
         >
           ← Voltar para matérias

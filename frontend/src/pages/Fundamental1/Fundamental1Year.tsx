@@ -40,15 +40,33 @@ const subjectDetails: Record<
     icon: "🔬",
     description: "Natureza, corpo humano e meio ambiente.",
   },
+  historia: {
+    icon: "🏛️",
+    description: "Sociedades, tempos históricos e transformações.",
+  },
+  geografia: {
+    icon: "🌎",
+    description: "Espaço, território, população e paisagens.",
+  },
 };
 
-function Fundamental1Year() {
+type Segment = "fundamental-1" | "fundamental-2";
+
+interface Fundamental1YearProps {
+  segment?: Segment;
+}
+
+function Fundamental1Year({ segment = "fundamental-1" }: Fundamental1YearProps) {
   const { ano } = useParams();
 
   const gradeNumber = Number(ano);
 
   const gradeCode =
-    ano && /^[1-5]$/.test(ano) ? `${gradeNumber}-ano` : null;
+    ano &&
+    ((segment === "fundamental-1" && /^[1-5]$/.test(ano)) ||
+      (segment === "fundamental-2" && /^[6-9]$/.test(ano)))
+      ? `${gradeNumber}-ano`
+      : null;
 
   const [data, setData] = useState<GradeResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -97,13 +115,13 @@ function Fundamental1Year() {
   }, [gradeCode]);
 
   if (!gradeCode) {
-    return <Navigate to="/fundamental-1" replace />;
+    return <Navigate to={`/${segment}`} replace />;
   }
 
   return (
     <main className="fundamental-page">
       <header className="fundamental-header">
-        <Link to="/fundamental-1" className="fundamental-back">
+        <Link to={`/${segment}`} className="fundamental-back">
           ← Voltar para os anos
         </Link>
 
@@ -113,7 +131,9 @@ function Fundamental1Year() {
       <section className="fundamental-content">
         <div className="fundamental-intro">
           <span className="fundamental-eyebrow">
-            ENSINO FUNDAMENTAL 1
+            {segment === "fundamental-1"
+              ? "ENSINO FUNDAMENTAL 1"
+              : "ENSINO FUNDAMENTAL 2"}
           </span>
 
           <h1>
@@ -148,7 +168,7 @@ function Fundamental1Year() {
 
               return (
                 <Link
-                  to={`/fundamental-1/${ano}/${subject.code}`}
+                  to={`/${segment}/${ano}/${subject.code}`}
                   className="subject-card"
                   key={subject.id}
                 >

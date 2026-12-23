@@ -185,9 +185,7 @@ function Home() {
                 <p>{level.description}</p>
 
                 <span className="level-card-action">
-                  {level.id === "fundamental-1"
-                    ? "Acessar →"
-                    : "Em breve"}
+                  {level.id === "medio" ? "Em breve" : "Acessar →"}
                 </span>
               </>
             );
@@ -196,6 +194,18 @@ function Home() {
               return (
                 <Link
                   to="/fundamental-1"
+                  className="level-card"
+                  key={level.id}
+                >
+                  {content}
+                </Link>
+              );
+            }
+
+            if (level.id === "fundamental-2") {
+              return (
+                <Link
+                  to="/fundamental-2"
                   className="level-card"
                   key={level.id}
                 >
