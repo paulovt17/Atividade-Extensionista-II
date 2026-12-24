@@ -14,6 +14,36 @@ import { questions as cienciasQuartoAnoQuestions } from "./fundamental-1/4-ano/c
 import { questions as matematicaQuintoAnoQuestions } from "./fundamental-1/5-ano/matematica.js";
 import { questions as portuguesQuintoAnoQuestions } from "./fundamental-1/5-ano/portugues.js";
 import { questions as cienciasQuintoAnoQuestions } from "./fundamental-1/5-ano/ciencias.js";
+import { questions as em1MatematicaQuestions } from "./ensino-medio/1-serie/matematica.js";
+import { questions as em1FisicaQuestions } from "./ensino-medio/1-serie/fisica.js";
+import { questions as em1QuimicaQuestions } from "./ensino-medio/1-serie/quimica.js";
+import { questions as em1BiologiaQuestions } from "./ensino-medio/1-serie/biologia.js";
+import { questions as em1SociologiaQuestions } from "./ensino-medio/1-serie/sociologia.js";
+import { questions as em1FilosofiaQuestions } from "./ensino-medio/1-serie/filosofia.js";
+import { questions as em1GeografiaQuestions } from "./ensino-medio/1-serie/geografia.js";
+import { questions as em1HistoriaQuestions } from "./ensino-medio/1-serie/historia.js";
+import { questions as em1PortuguesQuestions } from "./ensino-medio/1-serie/portugues.js";
+import { questions as em1InglesQuestions } from "./ensino-medio/1-serie/ingles.js";
+import { questions as em2MatematicaQuestions } from "./ensino-medio/2-serie/matematica.js";
+import { questions as em2FisicaQuestions } from "./ensino-medio/2-serie/fisica.js";
+import { questions as em2QuimicaQuestions } from "./ensino-medio/2-serie/quimica.js";
+import { questions as em2BiologiaQuestions } from "./ensino-medio/2-serie/biologia.js";
+import { questions as em2SociologiaQuestions } from "./ensino-medio/2-serie/sociologia.js";
+import { questions as em2FilosofiaQuestions } from "./ensino-medio/2-serie/filosofia.js";
+import { questions as em2GeografiaQuestions } from "./ensino-medio/2-serie/geografia.js";
+import { questions as em2HistoriaQuestions } from "./ensino-medio/2-serie/historia.js";
+import { questions as em2PortuguesQuestions } from "./ensino-medio/2-serie/portugues.js";
+import { questions as em2InglesQuestions } from "./ensino-medio/2-serie/ingles.js";
+import { questions as em3MatematicaQuestions } from "./ensino-medio/3-serie/matematica.js";
+import { questions as em3FisicaQuestions } from "./ensino-medio/3-serie/fisica.js";
+import { questions as em3QuimicaQuestions } from "./ensino-medio/3-serie/quimica.js";
+import { questions as em3BiologiaQuestions } from "./ensino-medio/3-serie/biologia.js";
+import { questions as em3SociologiaQuestions } from "./ensino-medio/3-serie/sociologia.js";
+import { questions as em3FilosofiaQuestions } from "./ensino-medio/3-serie/filosofia.js";
+import { questions as em3GeografiaQuestions } from "./ensino-medio/3-serie/geografia.js";
+import { questions as em3HistoriaQuestions } from "./ensino-medio/3-serie/historia.js";
+import { questions as em3PortuguesQuestions } from "./ensino-medio/3-serie/portugues.js";
+import { questions as em3InglesQuestions } from "./ensino-medio/3-serie/ingles.js";
 import { questions as matematica6AnoQuestions } from "./fundamental-2/6-ano/matematica.js";
 import { questions as portugues6AnoQuestions } from "./fundamental-2/6-ano/portugues.js";
 import { questions as ciencias6AnoQuestions } from "./fundamental-2/6-ano/ciencias.js";
@@ -249,6 +279,186 @@ const registeredSets: readonly QuestionSeedSet[] = [
     gradeCode: "9-ano",
     subjectCode: "geografia",
     questions: geografia9AnoQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "1-serie",
+    subjectCode: "matematica",
+    questions: em1MatematicaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "1-serie",
+    subjectCode: "fisica",
+    questions: em1FisicaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "1-serie",
+    subjectCode: "quimica",
+    questions: em1QuimicaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "1-serie",
+    subjectCode: "biologia",
+    questions: em1BiologiaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "1-serie",
+    subjectCode: "sociologia",
+    questions: em1SociologiaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "1-serie",
+    subjectCode: "filosofia",
+    questions: em1FilosofiaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "1-serie",
+    subjectCode: "geografia",
+    questions: em1GeografiaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "1-serie",
+    subjectCode: "historia",
+    questions: em1HistoriaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "1-serie",
+    subjectCode: "portugues",
+    questions: em1PortuguesQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "1-serie",
+    subjectCode: "ingles",
+    questions: em1InglesQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "2-serie",
+    subjectCode: "matematica",
+    questions: em2MatematicaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "2-serie",
+    subjectCode: "fisica",
+    questions: em2FisicaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "2-serie",
+    subjectCode: "quimica",
+    questions: em2QuimicaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "2-serie",
+    subjectCode: "biologia",
+    questions: em2BiologiaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "2-serie",
+    subjectCode: "sociologia",
+    questions: em2SociologiaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "2-serie",
+    subjectCode: "filosofia",
+    questions: em2FilosofiaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "2-serie",
+    subjectCode: "geografia",
+    questions: em2GeografiaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "2-serie",
+    subjectCode: "historia",
+    questions: em2HistoriaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "2-serie",
+    subjectCode: "portugues",
+    questions: em2PortuguesQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "2-serie",
+    subjectCode: "ingles",
+    questions: em2InglesQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "3-serie",
+    subjectCode: "matematica",
+    questions: em3MatematicaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "3-serie",
+    subjectCode: "fisica",
+    questions: em3FisicaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "3-serie",
+    subjectCode: "quimica",
+    questions: em3QuimicaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "3-serie",
+    subjectCode: "biologia",
+    questions: em3BiologiaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "3-serie",
+    subjectCode: "sociologia",
+    questions: em3SociologiaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "3-serie",
+    subjectCode: "filosofia",
+    questions: em3FilosofiaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "3-serie",
+    subjectCode: "geografia",
+    questions: em3GeografiaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "3-serie",
+    subjectCode: "historia",
+    questions: em3HistoriaQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "3-serie",
+    subjectCode: "portugues",
+    questions: em3PortuguesQuestions,
+  },
+  {
+    stageCode: "ensino-medio",
+    gradeCode: "3-serie",
+    subjectCode: "ingles",
+    questions: em3InglesQuestions,
   },
 ];
 

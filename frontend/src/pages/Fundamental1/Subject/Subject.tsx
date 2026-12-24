@@ -72,6 +72,30 @@ const subjectDetails: Record<
     icon: "🌎",
     description: "Estude território, população, natureza e paisagens.",
   },
+  fisica: {
+    icon: "⚛️",
+    description: "Estude movimento, energia e fenômenos físicos.",
+  },
+  quimica: {
+    icon: "🧪",
+    description: "Estude substâncias, transformações e reações.",
+  },
+  biologia: {
+    icon: "🧬",
+    description: "Estude seres vivos, células, genética e ecologia.",
+  },
+  sociologia: {
+    icon: "👥",
+    description: "Estude sociedade, cultura e relações sociais.",
+  },
+  filosofia: {
+    icon: "💭",
+    description: "Estude conhecimento, ética e pensamento crítico.",
+  },
+  ingles: {
+    icon: "🌐",
+    description: "Estude leitura, escrita e comunicação em inglês.",
+  },
 };
 
 interface StartAttemptResponse {
@@ -89,14 +113,15 @@ interface StartAttemptResponse {
   };
 }
 
-type Segment = "fundamental-1" | "fundamental-2";
+type Segment = "fundamental-1" | "fundamental-2" | "ensino-medio";
 
 interface SubjectProps {
   segment?: Segment;
 }
 
 function Subject({ segment = "fundamental-1" }: SubjectProps) {
-  const { ano, materia } = useParams();
+  const { ano, serie, materia } = useParams();
+  const anoOuSerie = ano ?? serie;
   const navigate = useNavigate();
 
   const [startingMode, setStartingMode] = useState<
@@ -106,10 +131,11 @@ function Subject({ segment = "fundamental-1" }: SubjectProps) {
   const [startError, setStartError] = useState("");
 
   const gradeCode =
-    ano &&
-    ((segment === "fundamental-1" && /^[1-5]$/.test(ano)) ||
-      (segment === "fundamental-2" && /^[6-9]$/.test(ano)))
-      ? `${ano}-ano`
+    anoOuSerie &&
+    ((segment === "fundamental-1" && /^[1-5]$/.test(anoOuSerie)) ||
+      (segment === "fundamental-2" && /^[6-9]$/.test(anoOuSerie)) ||
+      (segment === "ensino-medio" && /^1-serie$|^2-serie$|^3-serie$/.test(anoOuSerie)))
+      ? (segment === "ensino-medio" ? anoOuSerie : `${anoOuSerie}-ano`)
       : null;
 
   const subjectCode =
@@ -211,7 +237,7 @@ function Subject({ segment = "fundamental-1" }: SubjectProps) {
       );
 
       navigate(
-        `/${segment}/${ano}/${materia}/atividade/${response.attempt.id}`
+        `/${segment}/${anoOuSerie}/${materia}/atividade/${response.attempt.id}`
       );
     } catch (error) {
       setStartError(
@@ -229,7 +255,7 @@ function Subject({ segment = "fundamental-1" }: SubjectProps) {
   }
 
   if (!subjectCode) {
-    return <Navigate to={`/${segment}/${ano}`} replace />;
+    return <Navigate to={`/${segment}/${anoOuSerie}`} replace />;
   }
 
   const details = subjectDetails[subjectCode];
@@ -248,7 +274,7 @@ function Subject({ segment = "fundamental-1" }: SubjectProps) {
     <main className="subject-page">
       <header className="subject-header">
         <Link
-          to={`/${segment}/${ano}`}
+          to={`/${segment}/${anoOuSerie}`}
           className="subject-back"
         >
           ← Voltar para matérias

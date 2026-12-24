@@ -12,6 +12,10 @@ import Fundamental2 from "../pages/Fundamental2/Fundamental2";
 import Fundamental2Year from "../pages/Fundamental2/Fundamental2Year";
 import Fundamental2Subject from "../pages/Fundamental2/Subject/Subject";
 import Fundamental2Attempt from "../pages/Fundamental2/Attempt/Attempt";
+import EnsinoMedio from "../pages/EnsinoMedio/EnsinoMedio";
+import EnsinoMedioSerie from "../pages/EnsinoMedio/EnsinoMedioSerie";
+import EnsinoMedioSubject from "../pages/EnsinoMedio/Subject/Subject";
+import EnsinoMedioAttempt from "../pages/EnsinoMedio/Attempt/Attempt";
 import History from "../pages/History/History";
 import AttemptResult from "../pages/History/AttemptResult";
 
@@ -62,6 +66,19 @@ function AppRoutes() {
         <Route
           path="/fundamental-2/:ano/:materia/atividade/:attemptId"
           element={<Fundamental2Attempt />}
+        />
+        <Route path="/ensino-medio" element={<EnsinoMedio />} />
+        <Route
+          path="/ensino-medio/:serie"
+          element={<EnsinoMedioSerie />}
+        />
+        <Route
+          path="/ensino-medio/:serie/:materia"
+          element={<EnsinoMedioSubject />}
+        />
+        <Route
+          path="/ensino-medio/:serie/:materia/atividade/:attemptId"
+          element={<EnsinoMedioAttempt />}
         />
       </Route>
 

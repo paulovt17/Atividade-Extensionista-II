@@ -93,14 +93,15 @@ interface AttemptResultResponse {
   result: AttemptResult;
 }
 
-type Segment = "fundamental-1" | "fundamental-2";
+type Segment = "fundamental-1" | "fundamental-2" | "ensino-medio";
 
 interface AttemptProps {
   segment?: Segment;
 }
 
 function Attempt({ segment = "fundamental-1" }: AttemptProps) {
-  const { attemptId, ano, materia } = useParams();
+  const { attemptId, ano, serie, materia } = useParams();
+  const anoOuSerie = ano ?? serie;
   const navigate = useNavigate();
 
   const [attempt, setAttempt] = useState<AttemptOverview | null>(null);
@@ -422,7 +423,7 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
         { method: "POST" }
         );
 
-        navigate(`/${segment}/${ano}/${materia}`, {
+        navigate(`/${segment}/${anoOuSerie}/${materia}`, {
         replace: true,
         });
     } catch (err) {
@@ -455,7 +456,7 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
   }
 
   function goBackToSubject() {
-    navigate(`/${segment}/${ano}/${materia}`);
+    navigate(`/${segment}/${anoOuSerie}/${materia}`);
   }
 
   if (loading) {
