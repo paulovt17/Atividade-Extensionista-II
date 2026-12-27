@@ -186,7 +186,11 @@ function Fundamental1Year({ segment = "fundamental-1" }: Fundamental1YearProps) 
           ← Voltar para os anos
         </Link>
 
-        <span>Quiz Educacional</span>
+        <img
+          src="/logo-quiz-educacional.svg"
+          alt="Quiz Educacional"
+          className="fundamental-header-logo"
+        />
       </header>
 
       <section className="fundamental-content">

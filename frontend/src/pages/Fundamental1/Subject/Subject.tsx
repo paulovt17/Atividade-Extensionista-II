@@ -280,7 +280,11 @@ function Subject({ segment = "fundamental-1" }: SubjectProps) {
           ← Voltar para matérias
         </Link>
 
-        <span>Quiz Educacional</span>
+        <img
+          src="/logo-quiz-educacional.svg"
+          alt="Quiz Educacional"
+          className="subject-header-logo"
+        />
       </header>
 
       <section className="subject-content">

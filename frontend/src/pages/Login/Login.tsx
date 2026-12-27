@@ -41,7 +41,11 @@ function Login() {
     <main className="login-page">
       <section className="login-card">
         <div className="login-header">
-          <h1>Quiz Educacional</h1>
+          <img
+            src="/logo-quiz-educacional.svg"
+            alt="Quiz Educacional"
+            className="login-logo"
+          />
           <p>Aprenda, pratique e conquiste novos conhecimentos.</p>
         </div>
 

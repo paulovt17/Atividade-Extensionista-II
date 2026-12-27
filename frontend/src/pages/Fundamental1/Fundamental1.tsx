@@ -38,7 +38,11 @@ function Fundamental1({ segment = "fundamental-1" }: FundamentalProps) {
           ← Voltar para Home
         </Link>
 
-        <span>Quiz Educacional</span>
+        <img
+          src="/logo-quiz-educacional.svg"
+          alt="Quiz Educacional"
+          className="fundamental-logo"
+        />
       </header>
 
       <section className="fundamental-content">

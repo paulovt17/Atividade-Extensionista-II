@@ -33,21 +33,21 @@ interface AchievementsResponse {
 const learningLevels = [
   {
     id: "fundamental-1",
-    icon: "📚",
+    icon: "🚀",
     title: "Ensino Fundamental 1",
     description: "Aprenda e pratique conteúdos do 1º ao 5º ano.",
     years: "1º ao 5º ano",
   },
   {
     id: "fundamental-2",
-    icon: "🎓",
+    icon: "📚",
     title: "Ensino Fundamental 2",
     description: "Desenvolva seus conhecimentos do 6º ao 9º ano.",
     years: "6º ao 9º ano",
   },
   {
     id: "medio",
-    icon: "🚀",
+    icon: "🎓",
     title: "Ensino Médio",
     description: "Prepare-se e aprofunde seus conhecimentos.",
     years: "1ª à 3ª série",
@@ -120,10 +120,14 @@ function Home() {
 
   return (
     <main className="home-page">
+      
       <header className="home-header">
         <div className="home-brand">
-          <span className="home-brand-icon">🧠</span>
-          <h1>Quiz Educacional</h1>
+          <img
+            src="/logo-quiz-educacional.svg"
+            alt="Quiz Educacional"
+            className="home-brand-logo"
+          />
         </div>
 
         <div className="home-user">

@@ -1,8 +1,19 @@
 
 :root {
   font-family: Inter, Arial, sans-serif;
-  color: #202938;
-  background: #f5f7fb;
+  color: #ffffff;
+  background: #151515;
+
+  --color-bg: #151515;
+  --color-surface: #222222;
+  --color-surface-hover: #2d2d2d;
+  --color-primary: #e63946;
+  --color-primary-hover: #ff5360;
+  --color-text: #ffffff;
+  --color-text-secondary: #b3b3b3;
+  --color-border: #383838;
+  --color-success: #36b37e;
+  --color-danger: #ff5360;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;

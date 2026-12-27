@@ -1,0 +1,31 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 150" fill="none">
+  <g transform="translate(10 8)">
+    <!-- Livro aberto -->
+    <path d="M65 65 C47 49 27 47 8 54 V111 C30 104 49 108 65 123"
+      stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M65 65 C83 49 103 47 122 54 V111 C100 104 81 108 65 123"
+      stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M65 65 V123" stroke="#E63946" stroke-width="6" stroke-linecap="round"/>
+
+    <!-- Linhas das páginas -->
+    <path d="M21 70 C35 67 46 71 55 78" stroke="#E63946" stroke-width="4" stroke-linecap="round"/>
+    <path d="M21 87 C35 84 46 88 55 95" stroke="#E63946" stroke-width="4" stroke-linecap="round"/>
+    <path d="M109 70 C95 67 84 71 75 78" stroke="#E63946" stroke-width="4" stroke-linecap="round"/>
+    <path d="M109 87 C95 84 84 88 75 95" stroke="#E63946" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- Capelo -->
+    <path d="M65 7 L116 27 L65 47 L14 27 Z"
+      fill="#E63946" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M36 36 V49 C51 60 79 60 94 49 V36"
+      stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+    <path d="M116 27 V49" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="116" cy="53" r="5" fill="#E63946"/>
+  </g>
+
+  <!-- Nome -->
+  <text x="155" y="70" font-family="Arial, sans-serif" font-size="35"
+    font-weight="700" fill="#FFFFFF">QUIZ</text>
+  <text x="155" y="108" font-family="Arial, sans-serif" font-size="31"
+    font-weight="700" fill="#E63946">EDUCACIONAL</text>
+</svg>

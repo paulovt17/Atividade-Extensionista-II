@@ -1,140 +1,228 @@
 
 .fundamental-page {
   min-height: 100vh;
-  background: #f5f7fb;
-  color: #202938;
+  background: #151515;
+  color: #ffffff;
 }
 
 .fundamental-header {
-  min-height: 76px;
+  min-height: 82px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 6%;
-  background: #263b80;
-  color: #ffffff;
-  font-weight: 600;
+  gap: 20px;
+  padding: 14px 6%;
+  background: #1c1c1c;
+  border-bottom: 1px solid #333333;
+}
+
+.fundamental-logo {
+  display: block;
+  width: 210px;
+  max-width: 45%;
+  height: auto;
+  object-fit: contain;
 }
 
 .fundamental-back {
-  color: #ffffff;
+  color: #b3b3b3;
   font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease;
 
   &:hover {
-    text-decoration: underline;
+    color: #e63946;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #e63946;
+    outline-offset: 5px;
+    border-radius: 3px;
   }
 }
 
 .fundamental-content {
+  width: 100%;
   max-width: 1100px;
   margin: 0 auto;
-  padding: 65px 24px;
+  padding: 70px 24px;
 }
 
 .fundamental-intro {
-  margin-bottom: 38px;
+  margin-bottom: 42px;
 
   h1 {
-    margin: 12px 0;
-    color: #263b80;
-    font-size: 32px;
+    margin: 14px 0;
+    color: #ffffff;
+    font-size: 34px;
+    font-weight: 900;
+    letter-spacing: -0.7px;
   }
 
   p {
     max-width: 650px;
-    color: #64748b;
-    font-size: 16px;
-    line-height: 1.6;
+    color: #b3b3b3;
+    font-size: 15px;
+    line-height: 1.7;
   }
 }
 
 .fundamental-eyebrow {
-  color: #5368ad;
-  font-size: 12px;
-  font-weight: 700;
+  display: inline-block;
+  padding: 7px 12px;
+  border: 1px solid rgb(230 57 70 / 35%);
+  border-radius: 20px;
+  background: rgb(230 57 70 / 10%);
+  color: #ff6670;
+  font-size: 11px;
+  font-weight: 800;
   letter-spacing: 1.2px;
 }
 
 .fundamental-years {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
+  gap: 20px;
 }
 
 .year-card {
   position: relative;
-  min-height: 210px;
+  min-height: 205px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 26px;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  background: #ffffff;
-  color: #202938;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+  padding: 27px;
+  overflow: hidden;
+  border: 1px solid #383838;
+  border-radius: 15px;
+  background: #222222;
+  color: #ffffff;
+  text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+
+  &::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: #e63946;
+    content: "";
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
 
   &:hover {
-    transform: translateY(-4px);
-    border-color: #a5b4fc;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+    transform: translateY(-5px);
+    border-color: #e63946;
+    background: #292020;
+
+    &::before {
+      opacity: 1;
+    }
+
+    .year-card-arrow {
+      transform: translateX(5px);
+      color: #ff6670;
+    }
   }
 
   &:focus-visible {
-    outline: 3px solid #5368ad;
-    outline-offset: 3px;
+    outline: 3px solid #e63946;
+    outline-offset: 4px;
   }
 
   h2 {
-    margin: 14px 0 8px;
-    color: #263b80;
-    font-size: 22px;
+    margin: 15px 0 8px;
+    color: #ffffff;
+    font-size: 23px;
+    font-weight: 800;
   }
 
   p {
-    color: #64748b;
+    color: #b3b3b3;
     font-size: 14px;
   }
 }
 
 .year-card-icon {
-  font-size: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: rgb(230 57 70 / 12%);
+  font-size: 28px;
 }
 
 .year-card-arrow {
   position: absolute;
-  right: 24px;
-  bottom: 22px;
-  color: #263b80;
-  font-size: 22px;
+  right: 25px;
+  bottom: 23px;
+  color: #e63946;
+  font-size: 23px;
+  transition:
+    transform 0.2s ease,
+    color 0.2s ease;
 }
 
 @media (max-width: 800px) {
   .fundamental-years {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .fundamental-content {
+    padding: 55px 22px;
   }
 }
 
 @media (max-width: 520px) {
   .fundamental-header {
-    padding: 16px 20px;
+    min-height: 72px;
+    padding: 14px 18px;
+  }
+
+  .fundamental-logo {
+    width: 155px;
+  }
+
+  .fundamental-back {
+    font-size: 12px;
   }
 
   .fundamental-content {
     padding: 42px 18px;
   }
 
-  .fundamental-intro h1 {
-    font-size: 26px;
+  .fundamental-intro {
+    margin-bottom: 30px;
+
+    h1 {
+      font-size: 27px;
+    }
+
+    p {
+      font-size: 14px;
+    }
   }
 
   .fundamental-years {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 14px;
   }
 
   .year-card {
-    min-height: 180px;
+    min-height: 175px;
+    padding: 23px;
+
+    h2 {
+      font-size: 21px;
+    }
   }
 }

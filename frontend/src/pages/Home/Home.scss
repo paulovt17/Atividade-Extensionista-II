@@ -16,16 +16,20 @@
   color: #ffffff;
 }
 
-.home-brand,
-.home-user {
+
+.home-brand {
   display: flex;
   align-items: center;
-  gap: 14px;
 }
 
-.home-brand-icon {
-  font-size: 28px;
+.home-brand-logo {
+  display: block;
+  width: 230px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
 }
+
 
 .home-brand h1 {
   font-size: 22px;
@@ -308,6 +312,186 @@
   font-size: 13px;
   text-align: center;
 }
+
+
+/* ========================================
+   NOVA IDENTIDADE VISUAL — QUIZ EDUCACIONAL
+======================================== */
+
+.home-page {
+  background: #151515;
+  color: #ffffff;
+}
+
+.home-header {
+  background: #1c1c1c;
+  border-bottom: 1px solid #383838;
+  padding: 14px 6%;
+}
+
+.home-brand-logo {
+  width: 250px;
+}
+
+.home-user {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 22px;
+}
+
+.home-user-name {
+  color: #e5e5e5;
+}
+
+.home-user button {
+  padding: 10px 22px;
+  border: 1px solid #e63946;
+  border-radius: 8px;
+  background: #e63946;
+  color: #ffffff;
+  transition: background 0.2s, transform 0.2s;
+
+  &:hover {
+    background: #ff5360;
+    transform: translateY(-2px);
+  }
+}
+
+.home-welcome {
+  background: linear-gradient(120deg, #292020, #222222);
+  border: 1px solid #493034;
+
+  h2 {
+    color: #ffffff;
+  }
+
+  p {
+    color: #c4c4c4;
+  }
+}
+
+.home-eyebrow {
+  color: #ff6670;
+}
+
+.home-welcome-icon {
+  filter: drop-shadow(0 0 18px rgba(230, 57, 70, 0.25));
+}
+
+.home-section-heading {
+  h2 {
+    color: #ffffff;
+  }
+
+  p {
+    color: #a8a8a8;
+  }
+}
+
+.level-card {
+  background: #222222;
+  border: 1px solid #383838;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s, border-color 0.2s, background 0.2s;
+
+  &:hover {
+    transform: translateY(-5px);
+    border-color: #e63946;
+    background: #292323;
+  }
+}
+
+.level-card-years {
+  color: #ff6670;
+}
+
+.level-card h3 {
+  color: #ffffff;
+}
+
+.level-card p {
+  color: #b3b3b3;
+}
+
+.level-card-action {
+  color: #ff6670;
+}
+
+.home-achievements {
+  background: #222222;
+  border-color: #383838;
+}
+
+.achievement-content {
+  h2 {
+    color: #ffffff;
+  }
+
+  p {
+    color: #b3b3b3;
+  }
+}
+
+.achievement-count {
+  background: rgba(230, 57, 70, 0.15);
+  color: #ff6670;
+}
+
+.achievement-message {
+  color: #b3b3b3;
+}
+
+.achievement-error {
+  color: #ff6670;
+}
+
+.achievement-empty {
+  background: #292929;
+
+  p {
+    color: #b3b3b3;
+  }
+}
+
+.achievement-card {
+  background: #292929;
+  border-color: #383838;
+
+  h3 {
+    color: #ffffff;
+  }
+
+  p {
+    color: #b3b3b3;
+  }
+
+  span:not(.achievement-card-icon) {
+    color: #ff6670;
+  }
+
+  small {
+    color: #929292;
+  }
+}
+
+.home-footer {
+  background: #1c1c1c;
+  border-color: #383838;
+  color: #929292;
+}
+
+.home-error {
+  color: #ff6670;
+}
+
+@media (max-width: 600px) {
+  .home-user {
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+
 
 @media (max-width: 900px) {
   .home-welcome {

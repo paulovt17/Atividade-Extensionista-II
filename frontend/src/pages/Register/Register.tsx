@@ -61,7 +61,11 @@ function Register() {
     <main className="register-page">
       <section className="register-card">
         <div className="register-header">
-          <h1>Quiz Educacional</h1>
+          <img
+            src="/logo-quiz-educacional.svg"
+            alt="Quiz Educacional"
+            className="register-logo"
+          />
           <p>Crie sua conta e comece a aprender.</p>
         </div>
 
