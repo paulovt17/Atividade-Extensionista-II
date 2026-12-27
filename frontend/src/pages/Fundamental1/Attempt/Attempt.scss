@@ -1,7 +1,7 @@
 .attempt-page {
   width: 100%;
   min-height: 100vh;
-  padding: 40px 6%;
+  padding: 36px clamp(16px, 3vw, 56px);
   background: #f5f6fa;
   color: #222;
 }
@@ -67,6 +67,16 @@
   grid-template-columns: 280px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+}
+
+.attempt-layout-test {
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 28px;
+}
+
+.attempt-layout-test .attempt-question-panel {
+  min-height: 620px;
+  padding: 36px;
 }
 
 .attempt-sidebar,
@@ -414,6 +424,107 @@
   }
 }
 
+.attempt-progress-sidebar {
+  position: sticky;
+  top: 24px;
+  padding: 26px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 15px rgba(0, 0, 0, 0.05);
+
+  h2 {
+    margin: 0 0 24px;
+    font-size: 19px;
+  }
+}
+
+.attempt-progress-total {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 18px;
+
+  strong {
+    color: #3157a4;
+    font-size: 27px;
+  }
+
+  span {
+    color: #777;
+    font-size: 13px;
+  }
+}
+
+.attempt-progress-track {
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e9edf4;
+}
+
+.attempt-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #4a9b70;
+  transition: width 0.3s ease;
+}
+
+.attempt-progress-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 28px;
+
+  div {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 9px;
+  }
+
+  span:not(.attempt-progress-dot) {
+    color: #666;
+    font-size: 13px;
+  }
+
+  strong {
+    font-size: 16px;
+    color: #333;
+  }
+}
+
+.attempt-progress-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+
+  &.answered {
+    background: #4a9b70;
+  }
+
+  &.expired {
+    background: #d47b55;
+  }
+
+  &.pending {
+    background: #b9c1d0;
+  }
+}
+
+.attempt-progress-divider {
+  height: 1px;
+  margin: 26px 0 18px;
+  background: #e9edf4;
+}
+
+.attempt-progress-tip {
+  margin: 0;
+  color: #777;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 @media (max-width: 850px) {
   .attempt-layout {
     grid-template-columns: 1fr;
@@ -425,6 +536,21 @@
 
   .attempt-finish-button {
     margin-top: 10px;
+  }
+
+  .attempt-layout-test .attempt-question-panel {
+    min-height: auto;
+    padding: 26px;
+  }
+
+  .attempt-progress-sidebar {
+    position: static;
+  }
+
+  .attempt-progress-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
   }
 }
 
@@ -473,4 +599,13 @@
   .attempt-result-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .attempt-progress-sidebar {
+    padding: 18px;
+  }
+
+  .attempt-progress-stats {
+    grid-template-columns: 1fr;
+  }
 }
+

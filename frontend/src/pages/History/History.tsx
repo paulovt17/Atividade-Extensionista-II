@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../services/api";
 import "./History.scss";
 
@@ -46,6 +46,7 @@ function getModeLabel(mode: HistoryAttempt["mode"]) {
 }
 
 function History() {
+  const navigate = useNavigate();
   const [attempts, setAttempts] = useState<HistoryAttempt[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -189,7 +190,28 @@ function History() {
 
             <div className="history-list">
               {attempts.map((attempt) => (
-                <article className="history-card" key={attempt.id}>
+                <article
+                  className={`history-card ${
+                    attempt.status === "COMPLETED" ? "history-card-clickable" : ""
+                  }`}
+                  key={attempt.id}
+                  onClick={() => {
+                    if (attempt.status === "COMPLETED") {
+                      navigate(`/historico/${attempt.id}`);
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (
+                      attempt.status === "COMPLETED" &&
+                      (event.key === "Enter" || event.key === " ")
+                    ) {
+                      event.preventDefault();
+                      navigate(`/historico/${attempt.id}`);
+                    }
+                  }}
+                  role={attempt.status === "COMPLETED" ? "link" : undefined}
+                  tabIndex={attempt.status === "COMPLETED" ? 0 : undefined}
+                >
                   <div className="history-card-info">
                     <div className="history-card-heading">
                       <h2>
@@ -232,9 +254,6 @@ function History() {
 
                     {attempt.status === "COMPLETED" ? (
                       <>
-                        <Link to={`/historico/${attempt.id}`}>
-                          Ver resultado →
-                        </Link>
 
                         <button
                           type="button"

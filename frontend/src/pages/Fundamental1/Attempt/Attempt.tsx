@@ -12,7 +12,7 @@ interface AttemptQuestionSummary {
 
 interface AttemptOverview {
   id: string;
-  mode: "TRAINING" | "TEST";
+  mode: "TRAINING" | "TEST" | "GENERAL_TEST";
   status: "IN_PROGRESS" | "COMPLETED" | "EXPIRED";
   totalQuestions: number;
   answeredQuestions: number;
@@ -77,7 +77,7 @@ interface AnswerResponse {
 
 interface AttemptResult {
   attemptId: string;
-  mode: "TRAINING" | "TEST";
+  mode: "TRAINING" | "TEST" | "GENERAL_TEST";
   status: string;
   totalQuestions: number;
   answeredQuestions: number;
@@ -89,8 +89,21 @@ interface AttemptResult {
   completedAt: string;
 }
 
+interface AttemptSubjectResult {
+  id: string;
+  name: string;
+  code: string;
+  totalQuestions: number;
+  answeredQuestions: number;
+  correctAnswers: number;
+  incorrectAnswers: number;
+  unansweredQuestions: number;
+  scorePercentage: number;
+}
+
 interface AttemptResultResponse {
   result: AttemptResult;
+  subjects?: AttemptSubjectResult[];
 }
 
 type Segment = "fundamental-1" | "fundamental-2" | "ensino-medio";
@@ -116,14 +129,18 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
 
   const [result, setResult] = useState<AttemptResult | null>(null);
+  const [subjectResults, setSubjectResults] = useState<
+    AttemptSubjectResult[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [questionLoading, setQuestionLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState("");
 
-  const isTraining = attempt?.mode === "TRAINING";
-  const isTest = attempt?.mode === "TEST";
+const isTraining = attempt?.mode === "TRAINING";
+const isTest = attempt !== null && attempt.mode !== "TRAINING";
+const isGeneralTest = attempt?.mode === "GENERAL_TEST";
 
   useEffect(() => {
     if (!attemptId) {
@@ -155,13 +172,28 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
 
           if (!cancelled) {
             setResult(resultResponse.result);
+            setSubjectResults(resultResponse.subjects ?? []);
           }
 
           return;
         }
 
         if (response.questions.length > 0) {
-          setCurrentQuestionId(response.questions[0].id);
+          if (response.attempt.mode !== "TRAINING") {
+            const firstUnresolvedQuestion = response.questions.find(
+              (question) =>
+                question.status === "PENDING" ||
+                question.status === "IN_PROGRESS"
+            );
+
+            const questionToOpen =
+              firstUnresolvedQuestion ??
+              response.questions[response.questions.length - 1];
+
+            setCurrentQuestionId(questionToOpen.id);
+          } else {
+            setCurrentQuestionId(response.questions[0].id);
+          }
         }
       } catch (err) {
         if (!cancelled) {
@@ -405,37 +437,47 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
   }
 
 
+
   async function finishAttempt() {
     if (!attemptId || finishing) return;
 
     const confirmed = window.confirm(
-        "Deseja realmente finalizar a atividade? Questões não respondidas serão consideradas incorretas."
+      "Deseja realmente finalizar a atividade? Questões não respondidas serão consideradas incorretas."
     );
 
     if (!confirmed) return;
 
     try {
-        setFinishing(true);
-        setError("");
+      setFinishing(true);
+      setError("");
 
-        await api<AttemptResultResponse>(
+      const response = await api<AttemptResultResponse>(
         `/education/attempts/${attemptId}/finish`,
         { method: "POST" }
+      );
+
+      setResult(response.result);
+
+      // O Teste Final também precisa dos resultados separados por matéria.
+      if (response.result.mode === "GENERAL_TEST") {
+        const resultResponse = await api<AttemptResultResponse>(
+          `/education/attempts/${attemptId}/result`
         );
 
-        navigate(`/${segment}/${anoOuSerie}/${materia}`, {
-        replace: true,
-        });
+        setSubjectResults(resultResponse.subjects ?? []);
+      }
+
     } catch (err) {
-        setError(
+      setError(
         err instanceof Error
-            ? err.message
-            : "Não foi possível finalizar a atividade."
-        );
+          ? err.message
+          : "Não foi possível finalizar a atividade."
+      );
     } finally {
-        setFinishing(false);
+      setFinishing(false);
     }
-    }
+  }
+
 
   function formatTime(seconds: number | null) {
     if (seconds === null) return "--:--";
@@ -456,6 +498,11 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
   }
 
   function goBackToSubject() {
+    if (isGeneralTest) {
+      navigate(`/${segment}/${anoOuSerie}`);
+      return;
+    }
+
     navigate(`/${segment}/${anoOuSerie}/${materia}`);
   }
 
@@ -472,9 +519,16 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
       <main className="attempt-page">
         <section className="attempt-result">
           <span className="attempt-result-icon">🏆</span>
-          <h1>Atividade finalizada!</h1>
+          <h1>
+            {result.mode === "GENERAL_TEST"
+              ? "Teste Final concluído!"
+              : "Atividade finalizada!"}
+          </h1>
+
           <p className="attempt-result-subtitle">
-            Confira seu desempenho nesta atividade.
+            {result.mode === "GENERAL_TEST"
+              ? "Confira seu desempenho geral e por matéria."
+              : "Confira seu desempenho nesta atividade."}
           </p>
 
           <div className="attempt-score">
@@ -504,7 +558,7 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
               <span>Não respondidas</span>
             </div>
 
-            {result.mode === "TEST" && (
+            {result.mode !== "TRAINING" && (
               <div>
                 <strong>
                   {formatAverageTime(result.averageTimeSeconds)}
@@ -514,12 +568,58 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
             )}
           </div>
 
+          {result.mode === "GENERAL_TEST" && (
+            <section className="attempt-subject-results">
+              <h2>Desempenho por matéria</h2>
+
+              {subjectResults.length === 0 ? (
+                <p>Não foi possível carregar o desempenho por matéria.</p>
+              ) : (
+                <div className="attempt-subject-results-list">
+                  {subjectResults.map((subject) => (
+                    <article
+                      key={subject.id}
+                      className="attempt-subject-result-card"
+                    >
+                      <div className="attempt-subject-result-header">
+                        <h3>{subject.name}</h3>
+                        <strong>
+                          {Number(subject.scorePercentage).toFixed(1)}%
+                        </strong>
+                      </div>
+
+                      <div className="attempt-subject-result-progress">
+                        <div
+                          style={{
+                            width: `${subject.scorePercentage}%`,
+                          }}
+                        />
+                      </div>
+
+                      <div className="attempt-subject-result-stats">
+                        <span>
+                          Acertos: {subject.correctAnswers}/{subject.totalQuestions}
+                        </span>
+
+                        <span>Erros: {subject.incorrectAnswers}</span>
+
+                        <span>Não respondidas: {subject.unansweredQuestions}</span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
           <button
             type="button"
             className="attempt-primary-button"
             onClick={goBackToSubject}
           >
-            Voltar para a matéria
+            {result.mode === "GENERAL_TEST"
+              ? "Voltar para o ano/série"
+              : "Voltar para a matéria"}
           </button>
         </section>
       </main>
@@ -555,6 +655,42 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
     currentQuestion?.status === "EXPIRED" ||
     (isTest && remainingSeconds !== null && remainingSeconds <= 0);
 
+  const questionResolved = questionAlreadyAnswered || questionExpired;
+
+  const nextTestQuestion = questions.find(
+    (question) => question.number === currentNumber + 1
+  );
+
+  const canAdvanceTest =
+    isTest && questionResolved && currentNumber < attempt.totalQuestions;
+
+  const canFinishTest =
+    isTest &&
+    questionResolved &&
+    currentNumber === attempt.totalQuestions;
+
+    const answeredCount = questions.filter(
+      (question) =>
+        question.status === "ANSWERED" ||
+        question.status === "CORRECTED"
+    ).length;
+
+    const expiredCount = questions.filter(
+      (question) => question.status === "EXPIRED"
+    ).length;
+
+    const resolvedCount = answeredCount + expiredCount;
+
+    const remainingCount = Math.max(
+      0,
+      attempt.totalQuestions - resolvedCount
+    );
+
+    const progressPercentage =
+      attempt.totalQuestions > 0
+        ? (resolvedCount / attempt.totalQuestions) * 100
+        : 0;
+
   return (
     <main className="attempt-page">
       <header className="attempt-header">
@@ -564,10 +700,19 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
             className="attempt-back-button"
             onClick={goBackToSubject}
           >
-            ← Voltar para a matéria
+            {isGeneralTest
+              ? "← Voltar para o ano/série"
+              : "← Voltar para a matéria"}
           </button>
 
-          <h1>{isTraining ? "Modo Treino" : "Modo Teste"}</h1>
+          <h1>
+            {isTraining
+              ? "Modo Treino"
+              : isGeneralTest
+                ? "Teste Final"
+                : "Modo Teste"}
+          </h1>
+
           <p>
             Questão {currentNumber} de {attempt.totalQuestions}
           </p>
@@ -587,7 +732,12 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
         )}
       </header>
 
-      <section className="attempt-layout">
+      <section
+        className={`attempt-layout ${
+          isTest ? "attempt-layout-test" : ""
+        }`}
+      >
+        {isTraining && (
         <aside className="attempt-sidebar">
           <h2>Questões</h2>
           <p>Selecione uma questão para navegar.</p>
@@ -643,6 +793,60 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
             {finishing ? "Finalizando..." : "Finalizar atividade"}
           </button>
         </aside>
+        )}
+
+        {isTest && (
+          <aside className="attempt-progress-sidebar">
+            <h2>Seu progresso</h2>
+
+            <div className="attempt-progress-total">
+              <strong>
+                {resolvedCount} de {attempt.totalQuestions}
+              </strong>
+              <span>questões concluídas</span>
+            </div>
+
+            <div
+              className="attempt-progress-track"
+              role="progressbar"
+              aria-valuenow={resolvedCount}
+              aria-valuemin={0}
+              aria-valuemax={attempt.totalQuestions}
+              aria-label="Progresso do teste"
+            >
+              <div
+                className="attempt-progress-fill"
+                style={{ width: `${progressPercentage}%` }}
+              />
+            </div>
+
+            <div className="attempt-progress-stats">
+              <div>
+                <span className="attempt-progress-dot answered" />
+                <span>Respondidas</span>
+                <strong>{answeredCount}</strong>
+              </div>
+
+              <div>
+                <span className="attempt-progress-dot expired" />
+                <span>Tempo esgotado</span>
+                <strong>{expiredCount}</strong>
+              </div>
+
+              <div>
+                <span className="attempt-progress-dot pending" />
+                <span>Restantes</span>
+                <strong>{remainingCount}</strong>
+              </div>
+            </div>
+
+            <div className="attempt-progress-divider" />
+
+            <p className="attempt-progress-tip">
+              Continue respondendo às questões para concluir seu teste.
+            </p>
+          </aside>
+        )}
 
         <section className="attempt-question-panel">
           {error && <p className="attempt-error">{error}</p>}
@@ -654,7 +858,11 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
               <div className="attempt-question-heading">
                 <span>Questão {currentNumber}</span>
                 <span>
-                  {isTraining ? "Treino" : "Teste"} •{" "}
+                  {isTraining
+                    ? "Treino"
+                    : isGeneralTest
+                      ? "Teste Final"
+                      : "Teste"} •{" "}
                   {currentQuestion.difficulty}
                 </span>
               </div>
@@ -765,29 +973,54 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
               )}
 
               <div className="attempt-navigation-buttons">
-                <button
-                  type="button"
-                  className="attempt-secondary-button"
-                  disabled={currentNumber <= 1}
-                  onClick={() => {
-                    const previous = questions[currentNumber - 2];
-                    if (previous) setCurrentQuestionId(previous.id);
-                  }}
-                >
-                  Questão anterior
-                </button>
+                {isTraining && (
+                  <>
+                    <button
+                      type="button"
+                      className="attempt-secondary-button"
+                      disabled={currentNumber <= 1}
+                      onClick={() => {
+                        const previous = questions[currentNumber - 2];
+                        if (previous) setCurrentQuestionId(previous.id);
+                      }}
+                    >
+                      Questão anterior
+                    </button>
 
-                <button
-                  type="button"
-                  className="attempt-secondary-button"
-                  disabled={currentNumber >= questions.length}
-                  onClick={() => {
-                    const next = questions[currentNumber];
-                    if (next) setCurrentQuestionId(next.id);
-                  }}
-                >
-                  Próxima questão
-                </button>
+                    <button
+                      type="button"
+                      className="attempt-secondary-button"
+                      disabled={currentNumber >= questions.length}
+                      onClick={() => {
+                        const next = questions[currentNumber];
+                        if (next) setCurrentQuestionId(next.id);
+                      }}
+                    >
+                      Próxima questão
+                    </button>
+                  </>
+                )}
+
+                {isTest && canAdvanceTest && nextTestQuestion && (
+                  <button
+                    type="button"
+                    className="attempt-primary-button"
+                    onClick={() => setCurrentQuestionId(nextTestQuestion.id)}
+                  >
+                    Próxima questão
+                  </button>
+                )}
+
+                {isTest && canFinishTest && (
+                  <button
+                    type="button"
+                    className="attempt-primary-button"
+                    onClick={finishAttempt}
+                    disabled={finishing}
+                  >
+                    {finishing ? "Finalizando..." : "Finalizar teste"}
+                  </button>
+                )}
               </div>
             </>
           )}

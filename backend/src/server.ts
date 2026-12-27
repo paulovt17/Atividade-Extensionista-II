@@ -17,10 +17,13 @@ const app = Fastify({
 // Registro dos plugins
 const registerPlugins = async () => {
   // Permite a comunicação com o frontend
+  
   await app.register(cors, {
     origin: "http://localhost:5173",
-    credentials: true
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   });
+
 
   // Plugins de autenticação
   await app.register(cookiePlugin);

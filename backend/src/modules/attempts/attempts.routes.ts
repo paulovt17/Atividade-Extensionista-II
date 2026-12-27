@@ -28,6 +28,212 @@ function shuffleArray<T>(array: T[]): T[] {
 
 
 const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
+
+  fastify.post(
+    "/grades/:gradeCode/general-test/attempts",
+    {
+      preHandler: [fastify.authenticate],
+    },
+    async (request, reply) => {
+      const { gradeCode } = request.params as {
+        gradeCode: string;
+      };
+
+      const userId = request.user.sub;
+
+      // Localiza o ano ou série.
+      const grade = await prisma.grade.findUnique({
+        where: {
+          code: gradeCode,
+        },
+        select: {
+          id: true,
+          name: true,
+        },
+      });
+
+      if (!grade) {
+        return reply.code(404).send({
+          message: "Ano ou série não encontrado.",
+        });
+      }
+
+      // Busca todas as matérias cadastradas para esse ano ou série.
+      const gradeSubjects = await prisma.gradeSubject.findMany({
+        where: {
+          gradeId: grade.id,
+        },
+        select: {
+          id: true,
+          subjectId: true,
+          subject: {
+            select: {
+              name: true,
+              code: true,
+            },
+          },
+          questions: {
+            where: {
+              isActive: true,
+            },
+            select: {
+              id: true,
+              statement: true,
+              explanation: true,
+              referenceUrl: true,
+              difficulty: true,
+              timeLimitSeconds: true,
+              options: {
+                select: {
+                  id: true,
+                  text: true,
+                  isCorrect: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      // A quantidade de matérias determina a distribuição das 30 questões.
+      const subjectCount = gradeSubjects.length;
+
+      const questionsPerSubject =
+        subjectCount === 3 ? 10 :
+        subjectCount === 5 ? 6 :
+        subjectCount === 10 ? 3 :
+        0;
+
+      if (questionsPerSubject === 0) {
+        return reply.code(409).send({
+          message:
+            "A quantidade de matérias cadastradas não corresponde à configuração do Teste Final.",
+          availableSubjects: subjectCount,
+          expectedSubjects: [3, 5, 10],
+        });
+      }
+
+      // Seleciona questões válidas de cada matéria.
+      const selectedQuestions: Array<{
+        question: (typeof gradeSubjects)[number]["questions"][number];
+        subjectId: string;
+        subjectName: string;
+      }> = [];
+
+      const insufficientSubjects: Array<{
+        subject: string;
+        availableQuestions: number;
+        requiredQuestions: number;
+      }> = [];
+
+      for (const gradeSubject of gradeSubjects) {
+        const validQuestions = gradeSubject.questions.filter((question) => {
+          const correctOptions = question.options.filter(
+            (option) => option.isCorrect
+          );
+
+          return (
+            question.options.length === 5 &&
+            correctOptions.length === 1
+          );
+        });
+
+        if (validQuestions.length < questionsPerSubject) {
+          insufficientSubjects.push({
+            subject: gradeSubject.subject.name,
+            availableQuestions: validQuestions.length,
+            requiredQuestions: questionsPerSubject,
+          });
+
+          continue;
+        }
+
+        const subjectQuestions = shuffleArray(validQuestions).slice(
+          0,
+          questionsPerSubject
+        );
+
+        for (const question of subjectQuestions) {
+          selectedQuestions.push({
+            question,
+            subjectId: gradeSubject.subjectId,
+            subjectName: gradeSubject.subject.name,
+          });
+        }
+      }
+
+      if (insufficientSubjects.length > 0) {
+        return reply.code(409).send({
+          message:
+            "Não há questões suficientes em todas as matérias para iniciar o Teste Final.",
+          insufficientSubjects,
+        });
+      }
+
+      // Embaralha a ordem geral das 30 questões.
+      const shuffledQuestions = shuffleArray(selectedQuestions);
+
+      // Cria uma única tentativa com todas as matérias.
+      const attempt = await prisma.attempt.create({
+        data: {
+          userId,
+          gradeId: grade.id,
+          subjectId: null,
+          mode: "GENERAL_TEST",
+          totalQuestions: 30,
+
+          questions: {
+            create: shuffledQuestions.map((item, index) => {
+              const question = item.question;
+              const shuffledOptions = shuffleArray(question.options);
+
+              return {
+                questionId: question.id,
+                displayOrder: index + 1,
+                questionTextSnapshot: question.statement,
+                explanationSnapshot: question.explanation,
+                referenceUrlSnapshot: question.referenceUrl,
+                difficultySnapshot: question.difficulty,
+                timeLimitSeconds: question.timeLimitSeconds,
+                startedAt: null,
+
+                options: {
+                  create: shuffledOptions.map((option, optionIndex) => ({
+                    answerOptionId: option.id,
+                    optionTextSnapshot: option.text,
+                    isCorrectSnapshot: option.isCorrect,
+                    displayOrder: optionIndex + 1,
+                  })),
+                },
+              };
+            }),
+          },
+        },
+        select: {
+          id: true,
+          mode: true,
+          status: true,
+          totalQuestions: true,
+          startedAt: true,
+          questions: {
+            select: {
+              id: true,
+              displayOrder: true,
+            },
+            orderBy: {
+              displayOrder: "asc",
+            },
+          },
+        },
+      });
+
+      return reply.code(201).send({
+        message: "Teste Final criado com sucesso.",
+        attempt,
+      });
+    }
+  );
+
   fastify.post(
     "/grades/:gradeCode/subjects/:subjectCode/attempts",
     {
@@ -274,6 +480,49 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
           message: "Questão não encontrada nesta atividade.",
         });
       }
+      // No Teste, só permite abrir a primeira questão ainda não resolvida.
+      if (attempt.mode !== "TRAINING") {
+        const previousQuestions = await prisma.attemptQuestion.findMany({
+          where: {
+            attemptId: attempt.id,
+            displayOrder: {
+              lt: attemptQuestion.displayOrder,
+            },
+          },
+          select: {
+            startedAt: true,
+            timeLimitSeconds: true,
+            answer: {
+              select: {
+                id: true,
+              },
+            },
+          },
+        });
+
+        const now = Date.now();
+
+        const hasUnresolvedPreviousQuestion = previousQuestions.some(
+          (question) => {
+            if (question.answer) return false;
+
+            if (!question.startedAt) return true;
+
+            const deadline =
+              question.startedAt.getTime() +
+              question.timeLimitSeconds * 1000;
+
+            return now < deadline;
+          }
+        );
+
+        if (hasUnresolvedPreviousQuestion) {
+          return reply.code(409).send({
+            message:
+              "Conclua ou aguarde o tempo da questão atual antes de avançar.",
+          });
+        }
+      }
 
       // No Teste, o cronômetro começa somente na primeira abertura.
       if (attempt.mode !== "TRAINING" && !attemptQuestion.startedAt) {
@@ -497,6 +746,7 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
         },
         select: {
           id: true,
+          displayOrder: true,
           explanationSnapshot: true,
           referenceUrlSnapshot: true,
           timeLimitSeconds: true,
@@ -523,6 +773,49 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(404).send({
           message: "Questão não encontrada nesta atividade.",
         });
+      }
+      // No Teste, impede responder uma questão fora da sequência.
+      if (attempt.mode !== "TRAINING") {
+        const previousQuestions = await prisma.attemptQuestion.findMany({
+          where: {
+            attemptId: attempt.id,
+            displayOrder: {
+              lt: attemptQuestion.displayOrder,
+            },
+          },
+          select: {
+            startedAt: true,
+            timeLimitSeconds: true,
+            answer: {
+              select: {
+                id: true,
+              },
+            },
+          },
+        });
+
+        const nowMilliseconds = Date.now();
+
+        const hasUnresolvedPreviousQuestion = previousQuestions.some(
+          (question) => {
+            if (question.answer) return false;
+
+            if (!question.startedAt) return true;
+
+            const deadline =
+              question.startedAt.getTime() +
+              question.timeLimitSeconds * 1000;
+
+            return nowMilliseconds < deadline;
+          }
+        );
+
+        if (hasUnresolvedPreviousQuestion) {
+          return reply.code(409).send({
+            message:
+              "Você precisa concluir a questão anterior antes de responder esta.",
+          });
+        }
       }
 
       if (attemptQuestion.answer || attemptQuestion.answeredAt) {
@@ -686,6 +979,47 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
           };
         }
 
+        // No Teste, todas as questões precisam estar respondidas ou expiradas.
+        if (attempt.mode !== "TRAINING") {
+          const questionsToCheck =
+            await transaction.attemptQuestion.findMany({
+              where: {
+                attemptId: attempt.id,
+              },
+              select: {
+                startedAt: true,
+                timeLimitSeconds: true,
+                answer: {
+                  select: {
+                    id: true,
+                  },
+                },
+              },
+            });
+
+          const now = Date.now();
+
+          const hasUnresolvedQuestions =
+            questionsToCheck.length !== attempt.totalQuestions ||
+            questionsToCheck.some((question) => {
+              if (question.answer) return false;
+
+              if (!question.startedAt) return true;
+
+              const deadline =
+                question.startedAt.getTime() +
+                question.timeLimitSeconds * 1000;
+
+              return now < deadline;
+            });
+
+          if (hasUnresolvedQuestions) {
+            return {
+              error: "QUESTIONS_PENDING" as const,
+            };
+          }
+        }
+
         const completedAt = new Date();
 
         // Impede que a atividade seja finalizada mais de uma vez.
@@ -796,7 +1130,6 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
           },
         };
       });
-      await checkAttemptAchievements(attemptId, userId);
 
       if (result.error === "NOT_FOUND") {
         return reply.code(404).send({
@@ -808,6 +1141,10 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(409).send({
           message: "Esta atividade já foi finalizada.",
         });
+      }
+
+      if (result.data?.mode && result.data.mode !== "GENERAL_TEST") {
+        await checkAttemptAchievements(attemptId, userId);
       }
 
       return reply.code(200).send({
@@ -987,6 +1324,23 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
             select: {
               id: true,
               displayOrder: true,
+
+              question: {
+                select: {
+                  gradeSubject: {
+                    select: {
+                      subject: {
+                        select: {
+                          id: true,
+                          name: true,
+                          code: true,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+
               questionTextSnapshot: true,
               explanationSnapshot: true,
               referenceUrlSnapshot: true,
@@ -1051,6 +1405,78 @@ const attemptsRoutes: FastifyPluginAsync = async (fastify) => {
         startedAt: attempt.startedAt,
         completedAt: attempt.completedAt,
       };
+
+      // No Teste Final, também apresentamos o desempenho por matéria.
+      if (attempt.mode === "GENERAL_TEST") {
+        const subjectsMap = new Map<
+          string,
+          {
+            id: string;
+            name: string;
+            code: string;
+            totalQuestions: number;
+            answeredQuestions: number;
+            correctAnswers: number;
+          }
+        >();
+
+        for (const question of attempt.questions) {
+          const subject = question.question.gradeSubject.subject;
+
+          let subjectResult = subjectsMap.get(subject.id);
+
+          if (!subjectResult) {
+            subjectResult = {
+              id: subject.id,
+              name: subject.name,
+              code: subject.code,
+              totalQuestions: 0,
+              answeredQuestions: 0,
+              correctAnswers: 0,
+            };
+
+            subjectsMap.set(subject.id, subjectResult);
+          }
+
+          subjectResult.totalQuestions++;
+
+          if (question.answer) {
+            subjectResult.answeredQuestions++;
+
+            if (question.answer.isCorrect) {
+              subjectResult.correctAnswers++;
+            }
+          }
+        }
+
+        const subjects = Array.from(subjectsMap.values())
+          .map((subject) => {
+            const incorrectAnswers =
+              subject.answeredQuestions - subject.correctAnswers;
+
+            return {
+              ...subject,
+              incorrectAnswers,
+              unansweredQuestions:
+                subject.totalQuestions - subject.answeredQuestions,
+              scorePercentage:
+                subject.totalQuestions > 0
+                  ? Number(
+                      (
+                        (subject.correctAnswers / subject.totalQuestions) *
+                        100
+                      ).toFixed(2)
+                    )
+                  : 0,
+            };
+          })
+          .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+
+        return {
+          result,
+          subjects,
+        };
+      }
 
       // No Teste, o resultado contém somente os indicadores gerais.
       // Não revelamos as respostas corretas nem as explicações.

@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 
 import { api } from "../../services/api";
 import "./Fundamental1Year.scss";
@@ -83,6 +83,41 @@ interface Fundamental1YearProps {
 function Fundamental1Year({ segment = "fundamental-1" }: Fundamental1YearProps) {
   const { ano, serie } = useParams();
   const anoOuSerie = ano ?? serie;
+
+  const navigate = useNavigate();
+
+  const [startingGeneralTest, setStartingGeneralTest] = useState(false);
+  const [generalTestError, setGeneralTestError] = useState("");
+
+  async function handleStartGeneralTest() {
+    if (!gradeCode || startingGeneralTest) return;
+
+    try {
+      setStartingGeneralTest(true);
+      setGeneralTestError("");
+
+      const response = await api<{
+        message: string;
+        attempt: {
+          id: string;
+        };
+      }>(`/education/grades/${gradeCode}/general-test/attempts`, {
+        method: "POST",
+      });
+
+      navigate(
+        `/${segment}/${anoOuSerie}/teste-final/${response.attempt.id}`
+      );
+    } catch (error) {
+      setGeneralTestError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível iniciar o Teste Final."
+      );
+    } finally {
+      setStartingGeneralTest(false);
+    }
+  }
 
   const gradeNumber = segment === "ensino-medio" ? null : Number(anoOuSerie);
 
@@ -223,6 +258,33 @@ function Fundamental1Year({ segment = "fundamental-1" }: Fundamental1YearProps) 
             })}
           </div>
         )}
+
+        <div className="general-test-section">
+          <div className="general-test-info">
+            <span className="general-test-icon">🏆</span>
+
+            <div>
+              <h2>Teste Final</h2>
+              <p>
+                Teste seus conhecimentos em todas as matérias deste ano.
+                São 30 questões para avaliar seu aprendizado.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="general-test-button"
+            onClick={handleStartGeneralTest}
+            disabled={startingGeneralTest || loading || !data?.subjects.length}
+          >
+            {startingGeneralTest ? "Preparando teste..." : "Iniciar Teste Final"}
+          </button>
+
+          {generalTestError && (
+            <p className="general-test-error">{generalTestError}</p>
+          )}
+        </div>
 
         {!loading && !error && data?.subjects.length === 0 && (
           <p className="subjects-message">

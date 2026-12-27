@@ -118,6 +118,78 @@
   font-weight: 600;
 }
 
+.general-test-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 32px 0;
+  padding: 24px;
+  border: 1px solid #e8dfd2;
+  border-radius: 16px;
+  background: #fffaf3;
+}
+
+.general-test-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  h2 {
+    margin: 0 0 6px;
+    color: #332b24;
+    font-size: 1.2rem;
+  }
+
+  p {
+    margin: 0;
+    color: #716b64;
+    line-height: 1.6;
+  }
+}
+
+.general-test-icon {
+  font-size: 2.5rem;
+}
+
+.general-test-button {
+  flex-shrink: 0;
+  padding: 13px 22px;
+  border: none;
+  border-radius: 10px;
+  background: #8b5e3c;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover:not(:disabled) {
+    background: #70472b;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.general-test-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: #b42318;
+}
+
+@media (max-width: 640px) {
+  .general-test-section {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .general-test-button {
+    width: 100%;
+  }
+}
+
 @media (max-width: 800px) {
   .fundamental-subject-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

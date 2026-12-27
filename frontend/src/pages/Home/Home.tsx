@@ -329,7 +329,7 @@ function Home() {
       )}
 
       <footer className="home-footer">
-        <p>Quiz Educacional — Aprender é uma conquista!</p>
+        <p>Projeto Quiz Educacional — Paulo Victor Teixeira Luz - RU:5358413</p>
       </footer>
     </main>
   );

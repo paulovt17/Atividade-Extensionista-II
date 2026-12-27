@@ -54,6 +54,10 @@ function AppRoutes() {
           path="/fundamental-1/:ano/:materia/atividade/:attemptId"
           element={<Attempt />}
         />
+        <Route
+          path="/fundamental-1/:ano/teste-final/:attemptId"
+          element={<Attempt />}
+        />
         <Route path="/fundamental-2" element={<Fundamental2 />} />
         <Route
           path="/fundamental-2/:ano"
@@ -67,6 +71,10 @@ function AppRoutes() {
           path="/fundamental-2/:ano/:materia/atividade/:attemptId"
           element={<Fundamental2Attempt />}
         />
+        <Route
+          path="/fundamental-2/:ano/teste-final/:attemptId"
+          element={<Fundamental2Attempt />}
+        />
         <Route path="/ensino-medio" element={<EnsinoMedio />} />
         <Route
           path="/ensino-medio/:serie"
@@ -78,6 +86,10 @@ function AppRoutes() {
         />
         <Route
           path="/ensino-medio/:serie/:materia/atividade/:attemptId"
+          element={<EnsinoMedioAttempt />}
+        />
+        <Route
+          path="/ensino-medio/:serie/teste-final/:attemptId"
           element={<EnsinoMedioAttempt />}
         />
       </Route>
