@@ -2,7 +2,7 @@
 
 **Aprender pode ser mais acessível, interessante e motivador.**
 
-O Quiz Educacional é uma plataforma de aprendizagem desenvolvida como projeto acadêmico, com o propósito de contribuir para a democratização do acesso à educação e oferecer uma alternativa de estudo para pessoas que não possuem condições de acessar recursos educacionais de qualidade, mas desejam ampliar seus conhecimentos e melhorar seu desempenho escolar.
+O Quiz Educacional é uma plataforma de aprendizagem desenvolvida como projeto acadêmico, com o propósito de contribuir para a democratização do acesso à educação e oferecer uma alternativa gratuita de apoio aos estudos para estudantes que desejam ampliar seus conhecimentos e melhorar seu desempenho escolar.
 
 A proposta é transformar o aprendizado em uma experiência mais dinâmica e acessível, utilizando questionários interativos, simulados e um sistema de conquistas para incentivar os usuários a continuarem estudando.
 
@@ -94,6 +94,7 @@ Na raiz do projeto, entre na pasta `database` e inicie o PostgreSQL:
 ```bash
 cd database
 docker compose up -d
+cd ..
 ```
 
 O projeto utiliza PostgreSQL 17, executado em um container Docker, com a porta 5432 e volume persistente para armazenamento dos dados.
@@ -242,11 +243,9 @@ O projeto foi desenvolvido utilizando tecnologias modernas de desenvolvimento we
 
 ## 🚀 Objetivo social
 
-Mais do que desenvolver uma aplicação web, o Quiz Educacional representa uma iniciativa acadêmica que busca utilizar a tecnologia como instrumento de transformação social.
+Mais do que desenvolver uma aplicação web, o Quiz Educacional representa uma iniciativa acadêmica que busca utilizar a tecnologia como instrumento de transformação social, contribuindo para ampliar as oportunidades de aprendizagem.
 
-O projeto parte da ideia de que o acesso ao conhecimento não deveria depender exclusivamente da condição financeira do estudante.
-
-Queremos contribuir para que pessoas que possuem menos oportunidades encontrem na tecnologia uma ferramenta complementar de estudo, preparação e desenvolvimento pessoal.
+O projeto parte da ideia de que o acesso ao conhecimento deve ser incentivado e facilitado. Queremos oferecer uma ferramenta complementar de estudo que possa beneficiar estudantes com diferentes realidades e oportunidades.
 
 A plataforma não pretende substituir professores, escolas ou outras formas de ensino. Sua finalidade é oferecer mais uma possibilidade de aprendizagem, acessível e motivadora.
 
@@ -260,9 +259,6 @@ O Quiz Educacional foi desenvolvido como parte de uma atividade acadêmica de ex
 
 O desenvolvimento envolveu planejamento, modelagem de dados, implementação de funcionalidades, construção da interface e organização de conteúdos educacionais.
 
----
-
-```markdown
 ---
 
 ## 🔒 Política de privacidade
