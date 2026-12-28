@@ -137,17 +137,14 @@ function Attempt({ segment = "fundamental-1" }: AttemptProps) {
   const [submitting, setSubmitting] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState("");
+  const invalidAttempt = !attemptId;
 
 const isTraining = attempt?.mode === "TRAINING";
 const isTest = attempt !== null && attempt.mode !== "TRAINING";
 const isGeneralTest = attempt?.mode === "GENERAL_TEST";
 
   useEffect(() => {
-    if (!attemptId) {
-      setError("Atividade não encontrada.");
-      setLoading(false);
-      return;
-    }
+    if (!attemptId) return;
 
     let cancelled = false;
 
@@ -217,6 +214,7 @@ const isGeneralTest = attempt?.mode === "GENERAL_TEST";
     };
   }, [attemptId]);
 
+
   useEffect(() => {
     if (!attemptId || !currentQuestionId) return;
 
@@ -264,12 +262,14 @@ const isGeneralTest = attempt?.mode === "GENERAL_TEST";
     };
   }, [attemptId, currentQuestionId]);
 
+  const deadlineAt = currentQuestion?.timer?.deadlineAt;
+
   useEffect(() => {
     if (
       !isTest ||
       !attemptId ||
       !currentQuestionId ||
-      !currentQuestion?.timer ||
+      !deadlineAt ||
       currentQuestion.status === "ANSWERED" ||
       currentQuestion.status === "CORRECTED" ||
       currentQuestion.status === "EXPIRED"
@@ -277,7 +277,7 @@ const isGeneralTest = attempt?.mode === "GENERAL_TEST";
       return;
     }
 
-    const deadlineTime = Date.parse(currentQuestion.timer.deadlineAt);
+    const deadlineTime = Date.parse(deadlineAt);
     let zeroStateHandled = false;
     let syncInProgress = false;
 
@@ -361,7 +361,7 @@ const isGeneralTest = attempt?.mode === "GENERAL_TEST";
     currentQuestionId,
     currentQuestion?.id,
     currentQuestion?.status,
-    currentQuestion?.timer?.deadlineAt,
+    deadlineAt,
   ]);
 
   async function submitAnswer() {
@@ -504,6 +504,21 @@ const isGeneralTest = attempt?.mode === "GENERAL_TEST";
     }
 
     navigate(`/${segment}/${anoOuSerie}/${materia}`);
+  }
+
+  if (invalidAttempt) {
+    return (
+      <main className="attempt-page">
+        <p className="attempt-error">Atividade não encontrada.</p>
+        <button
+          type="button"
+          className="attempt-secondary-button"
+          onClick={goBackToSubject}
+        >
+          Voltar
+        </button>
+      </main>
+    );
   }
 
   if (loading) {

@@ -151,11 +151,7 @@ function Subject({ segment = "fundamental-1" }: SubjectProps) {
   const [progressError, setProgressError] = useState("");
 
   useEffect(() => {
-    if (!gradeCode || !subjectCode) {
-      setLoading(false);
-      setProgressLoading(false);
-      return;
-    }
+    if (!gradeCode || !subjectCode) return;
 
     let active = true;
 

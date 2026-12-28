@@ -75,13 +75,10 @@ function AttemptResult() {
   const [questions, setQuestions] = useState<TrainingReviewQuestion[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const invalidAttempt = !attemptId;
 
   useEffect(() => {
-    if (!attemptId) {
-      setError("Atividade não encontrada.");
-      setLoading(false);
-      return;
-    }
+    if (!attemptId) return;
 
     let cancelled = false;
 
@@ -89,6 +86,8 @@ function AttemptResult() {
       try {
         setLoading(true);
         setError("");
+
+        
 
         const response = await api<AttemptResultResponse>(
           `/education/attempts/${attemptId}/result`
@@ -128,11 +127,16 @@ function AttemptResult() {
       </header>
 
       <section className="attempt-result-content">
+        {invalidAttempt && (
+          <p className="attempt-result-error" role="alert">
+            Atividade não encontrada.
+          </p>
+        )}
         {loading && (
           <p className="attempt-result-message">Carregando resultado...</p>
         )}
 
-        {error && (
+        {error && !invalidAttempt && (
           <p className="attempt-result-error" role="alert">
             {error}
           </p>

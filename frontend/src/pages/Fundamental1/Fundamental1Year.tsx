@@ -134,10 +134,7 @@ function Fundamental1Year({ segment = "fundamental-1" }: Fundamental1YearProps) 
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!gradeCode) {
-      setLoading(false);
-      return;
-    }
+    if (!gradeCode) return;
 
     let active = true;
 
