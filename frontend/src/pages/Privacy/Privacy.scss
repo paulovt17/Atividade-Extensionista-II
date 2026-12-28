@@ -1,0 +1,178 @@
+
+.privacy-page {
+  min-height: 100vh;
+  background: #151515;
+  color: #e5e5e5;
+}
+
+.privacy-header {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 6%;
+  background: #1c1c1c;
+  border-bottom: 1px solid #383838;
+}
+
+.privacy-brand img {
+  display: block;
+  width: 250px;
+  max-width: 100%;
+  height: auto;
+}
+
+.privacy-back {
+  color: #e5e5e5;
+  font-size: 14px;
+  text-decoration: none;
+
+  &:hover {
+    color: #ff6670;
+  }
+}
+
+.privacy-container {
+  width: min(900px, calc(100% - 40px));
+  margin: 50px auto;
+  padding: 42px;
+  border: 1px solid #383838;
+  border-radius: 14px;
+  background: #1c1c1c;
+
+  section {
+    margin-top: 34px;
+  }
+
+  section h2 {
+    margin-bottom: 14px;
+    color: #ffffff;
+    font-size: 19px;
+  }
+
+  section p,
+  section li {
+    color: #bdbdbd;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  section p {
+    margin-bottom: 14px;
+  }
+
+  section ul {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 12px 0 18px;
+    padding-left: 24px;
+  }
+
+  strong {
+    color: #eeeeee;
+  }
+
+  a {
+    color: #ff6670;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  code {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #292929;
+    color: #ff9aa1;
+  }
+}
+
+.privacy-title {
+  padding-bottom: 28px;
+  border-bottom: 1px solid #383838;
+
+  > span {
+    color: #ff6670;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+  }
+
+  h1 {
+    margin: 12px 0;
+    color: #ffffff;
+    font-size: 32px;
+  }
+
+  p {
+    color: #929292;
+    font-size: 13px;
+  }
+}
+
+.privacy-contact {
+  margin: 18px 0;
+  padding: 20px;
+  border: 1px solid #383838;
+  border-radius: 9px;
+  background: #242424;
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.privacy-footer {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid #383838;
+  text-align: center;
+
+  a {
+    color: #ff6670;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .privacy-header {
+    padding: 16px 20px;
+  }
+
+  .privacy-brand img {
+    width: 185px;
+  }
+
+  .privacy-container {
+    width: calc(100% - 24px);
+    margin: 20px auto;
+    padding: 24px 18px;
+
+    section {
+      margin-top: 28px;
+    }
+
+    section h2 {
+      font-size: 17px;
+    }
+
+    section p,
+    section li {
+      font-size: 13px;
+    }
+  }
+
+  .privacy-title h1 {
+    font-size: 26px;
+  }
+}

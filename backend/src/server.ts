@@ -18,8 +18,11 @@ const app = Fastify({
 const registerPlugins = async () => {
   // Permite a comunicação com o frontend
   
+  const frontendUrl =
+    process.env.FRONTEND_URL || "http://localhost:5173";
+
   await app.register(cors, {
-    origin: "http://localhost:5173",
+    origin: frontendUrl,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   });

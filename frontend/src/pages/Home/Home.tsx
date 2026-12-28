@@ -135,6 +135,10 @@ function Home() {
             Olá, {user?.name || "Estudante"}!
           </span>
 
+          <Link to="/minha-conta" className="home-account-link">
+            Minha conta
+          </Link>
+
           <button
             type="button"
             onClick={handleLogout}
@@ -334,6 +338,8 @@ function Home() {
 
       <footer className="home-footer">
         <p>Projeto Quiz Educacional — Paulo Victor Teixeira Luz - RU:5358413</p>
+
+        <Link to="/privacidade">Política de Privacidade</Link>
       </footer>
     </main>
   );

@@ -358,6 +358,24 @@
   }
 }
 
+.home-account-link {
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #ff6670;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #ff6670;
+    outline-offset: 4px;
+    border-radius: 3px;
+  }
+}
+
 .home-welcome {
   background: linear-gradient(120deg, #292020, #222222);
   border: 1px solid #493034;
@@ -483,6 +501,19 @@
 
 .home-error {
   color: #ff6670;
+}
+
+.home-footer {
+  a {
+    display: inline-block;
+    margin-top: 10px;
+    color: #ff6670;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
 }
 
 @media (max-width: 600px) {

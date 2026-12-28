@@ -18,6 +18,8 @@ import EnsinoMedioSubject from "../pages/EnsinoMedio/Subject/Subject";
 import EnsinoMedioAttempt from "../pages/EnsinoMedio/Attempt/Attempt";
 import History from "../pages/History/History";
 import AttemptResult from "../pages/History/AttemptResult";
+import Account from "../pages/Account/Account";
+import Privacy from "../pages/Privacy/Privacy";
 
 import ProtectedRoute from "./ProtectedRoute";
 import PublicRoute from "./PublicRoute";
@@ -31,9 +33,14 @@ function AppRoutes() {
         <Route path="/cadastro" element={<Register />} />
       </Route>
 
+      {/* Política de privacidade — acesso público */}
+      <Route path="/privacidade" element={<Privacy />} />
+
       {/* Rotas protegidas */}
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<Home />} />
+
+        <Route path="/minha-conta" element={<Account />} />
 
         <Route path="/historico" element={<History />} />
         <Route

@@ -72,3 +72,21 @@ export async function getAuthenticatedUser(userId: string) {
   return user;
 }
 
+export async function deleteUserAccount(userId: string) {
+  await prisma.$transaction(async (transaction) => {
+    // Remove as tentativas e seus registros relacionados.
+    await transaction.attempt.deleteMany({
+      where: {
+        userId,
+      },
+    });
+
+    // Remove a conta e as conquistas vinculadas ao usuário.
+    await transaction.user.delete({
+      where: {
+        id: userId,
+      },
+    });
+  });
+}
+

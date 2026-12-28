@@ -160,6 +160,23 @@
   }
 }
 
+.register-privacy {
+  margin-top: 18px;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+  color: #999;
+
+  a {
+    color: #e04b4b;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
 @media (max-width: 480px) {
   .register-page {
     padding: 16px;

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
+    "seed": "tsx prisma/seed.ts",
     "seed:questions": "tsx prisma/question-seeds/index.ts",
     "start": "node dist/src/server.js"
   },

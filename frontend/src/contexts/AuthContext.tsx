@@ -33,6 +33,7 @@ interface AuthContextData {
   login: (data: LoginData) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   logout: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
 }
 
 interface AuthResponse {
@@ -88,6 +89,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }
 
+  async function deleteAccount() {
+    await api<{ message: string }>("/auth/me", {
+      method: "DELETE",
+    });
+
+    setUser(null);
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -96,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         register,
         logout,
+        deleteAccount,
       }}
     >
       {children}

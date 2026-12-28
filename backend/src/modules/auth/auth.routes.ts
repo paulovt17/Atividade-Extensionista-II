@@ -1,7 +1,13 @@
 
 import type { FastifyPluginAsync } from "fastify";
 import { registerSchema, loginSchema } from "./auth.schemas.js";
-import { registerUser, authenticateUser, getAuthenticatedUser } from "./auth.service.js";
+import {
+  registerUser,
+  authenticateUser,
+  getAuthenticatedUser,
+  deleteUserAccount,
+} from "./auth.service.js";
+
 
 const authRoutes: FastifyPluginAsync = async (fastify) => {
 
@@ -141,7 +147,35 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
   }
 );
 
-  
+// EXCLUSÃO DA CONTA
+fastify.delete(
+  "/me",
+  {
+    preHandler: [fastify.authenticate],
+  },
+  async (request, reply) => {
+    try {
+      await deleteUserAccount(request.user.sub);
+
+      reply.clearCookie("quiz_token", {
+        path: "/",
+      });
+
+      return reply.code(200).send({
+        message: "Conta excluída com sucesso.",
+      });
+    } catch (error) {
+      request.log.error(error);
+
+      return reply.code(500).send({
+        message: "Não foi possível excluir sua conta.",
+      });
+    }
+  }
+);
+
 };
+
+
 
 export default authRoutes;

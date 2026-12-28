@@ -9,6 +9,7 @@ node_modules/
 
 # Arquivos compilados
 dist/
+build/
 
 # Prisma Client gerado
 generated/
@@ -16,6 +17,14 @@ generated/
 # Logs
 *.log
 npm-debug.log*
+
+# Arquivos temporários
+*.tsbuildinfo
+
+# Editores
+.vscode/*
+!.vscode/extensions.json
+.idea/
 
 # Sistema operacional
 .DS_Store

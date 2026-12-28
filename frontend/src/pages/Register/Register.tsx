@@ -1,11 +1,12 @@
 
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import "./Register.scss";
 
 function Register() {
   const { register } = useAuth();
+  const navigate = useNavigate();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -41,11 +42,12 @@ function Register() {
         password,
       });
 
-      setSuccess("Conta criada com sucesso! Agora você já pode entrar.");
-      setName("");
-      setEmail("");
-      setPassword("");
-      setConfirmPassword("");
+      navigate("/login", {
+        replace: true,
+        state: {
+          success: "Conta criada com sucesso! Agora você já pode entrar.",
+        },
+      });
     } catch (err) {
       setError(
         err instanceof Error
@@ -150,6 +152,13 @@ function Register() {
               {loading ? "Criando conta..." : "Criar conta"}
             </button>
           </form>
+
+          <p className="register-privacy">
+            Seus dados são utilizados para criar sua conta,
+            permitir seu acesso e registrar seu progresso na plataforma.
+            Consulte nossa{" "}
+            <Link to="/privacidade">Política de Privacidade</Link>.
+          </p>
 
           <p className="register-login">
             Já possui uma conta?{" "}
