@@ -1,3 +1,4 @@
+
 export type EducationStageCode =
   | "fundamental-1"
   | "fundamental-2"
@@ -13,6 +14,7 @@ export interface SeedOption {
   id: string;
   text: string;
   isCorrect: boolean;
+  displayOrder: number;
 }
 
 export interface SeedQuestion {

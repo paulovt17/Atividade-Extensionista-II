@@ -64,6 +64,7 @@ import { questions as portugues9AnoQuestions } from "./fundamental-2/9-ano/portu
 import { questions as ciencias9AnoQuestions } from "./fundamental-2/9-ano/ciencias.js";
 import { questions as historia9AnoQuestions } from "./fundamental-2/9-ano/historia.js";
 import { questions as geografia9AnoQuestions } from "./fundamental-2/9-ano/geografia.js";
+import { QuestionUnit } from "../../generated/prisma/enums.js";
 import type {
   QuestionSeedSet,
   SeedQuestion,
@@ -462,278 +463,439 @@ const registeredSets: readonly QuestionSeedSet[] = [
   },
 ];
 
+
+const EXPECTED_SET_COUNT = 65;
+const EXPECTED_QUESTIONS_PER_SET = 30;
+const EXPECTED_OPTIONS_PER_QUESTION = 5;
+
 export interface SeedSetReport {
   stageCode: string;
   gradeCode: string;
   subjectCode: string;
-  expected: number;
-  loaded: number;
-  active: number;
-  invalid: number;
-  errors: string[];
+  questions: number;
+  options: number;
 }
 
-function validateQuestionSet(set: QuestionSeedSet): string[] {
-  const errors: string[] = [];
-  const context = `${set.stageCode}/${set.gradeCode}/${set.subjectCode}`;
+function getSetKey(set: QuestionSeedSet): string {
+  return `${set.stageCode}|${set.gradeCode}|${set.subjectCode}`;
+}
 
-  if (
-    !set.stageCode?.trim() ||
-    !["fundamental-1", "fundamental-2", "ensino-medio"].includes(
-      set.stageCode
-    )
-  ) {
-    errors.push(
-      `Etapa escolar inválida ou não informada: "${set.stageCode ?? ""}".`
-    );
+function validateQuestionSet(
+  set: QuestionSeedSet,
+  index: number,
+): string[] {
+  const errors: string[] = [];
+  const prefix = `[Conjunto ${index + 1}: ${getSetKey(set)}]`;
+
+  if (!set.stageCode?.trim()) {
+    errors.push(`${prefix} stageCode vazio.`);
   }
 
   if (!set.gradeCode?.trim()) {
-    errors.push("Ano/série não informado.");
+    errors.push(`${prefix} gradeCode vazio.`);
   }
 
   if (!set.subjectCode?.trim()) {
-    errors.push("Matéria não informada.");
+    errors.push(`${prefix} subjectCode vazio.`);
   }
 
-  if (set.questions.length !== 30) {
+  if (!Array.isArray(set.questions)) {
+    errors.push(`${prefix} questions não é um array.`);
+    return errors;
+  }
+
+  if (set.questions.length !== EXPECTED_QUESTIONS_PER_SET) {
     errors.push(
-      `${context}: esperado exatamente 30 questões; encontrado ${set.questions.length}.`
+      `${prefix} esperado: ${EXPECTED_QUESTIONS_PER_SET} questões; encontrado: ${set.questions.length}.`,
     );
   }
 
   const questionIds = new Set<string>();
-  const optionIds = new Set<string>();
   const statements = new Set<string>();
+  const validUnits = new Set<string>(Object.values(QuestionUnit));
 
-  set.questions.forEach((question: SeedQuestion, index: number) => {
-    const position = index + 1;
-    const questionLabel = `Questão ${position}`;
+  for (const [questionIndex, question] of set.questions.entries()) {
+    const questionPrefix = `${prefix} Questão ${questionIndex + 1}`;
 
     if (!question.id?.trim()) {
-      errors.push(`${context}: ${questionLabel} não possui ID.`);
+      errors.push(`${questionPrefix}: ID vazio.`);
     } else if (questionIds.has(question.id)) {
-      errors.push(
-        `${context}: ${questionLabel} usa o ID duplicado "${question.id}".`
-      );
+      errors.push(`${questionPrefix}: ID duplicado dentro do conjunto (${question.id}).`);
     } else {
       questionIds.add(question.id);
     }
 
     if (!question.statement?.trim()) {
-      errors.push(`${context}: ${questionLabel} possui enunciado vazio.`);
+      errors.push(`${questionPrefix}: enunciado vazio.`);
     } else {
       const normalizedStatement = question.statement
         .trim()
-        .replace(/\s+/g, " ")
-        .toLocaleLowerCase("pt-BR");
+        .toLocaleLowerCase("pt-BR")
+        .replace(/\s+/g, " ");
 
       if (statements.has(normalizedStatement)) {
-        errors.push(
-          `${context}: ${questionLabel} possui enunciado duplicado dentro do conjunto.`
-        );
+        errors.push(`${questionPrefix}: enunciado duplicado.`);
       } else {
         statements.add(normalizedStatement);
       }
     }
 
     if (!question.explanation?.trim()) {
-      errors.push(`${context}: ${questionLabel} possui explicação vazia.`);
+      errors.push(`${questionPrefix}: explicação vazia.`);
     }
 
     if (!["EASY", "MEDIUM", "HARD"].includes(question.difficulty)) {
-      errors.push(
-        `${context}: ${questionLabel} possui dificuldade inválida "${question.difficulty}".`
-      );
+      errors.push(`${questionPrefix}: dificuldade inválida.`);
     }
 
     if (
       !Number.isInteger(question.timeLimitSeconds) ||
       question.timeLimitSeconds <= 0
     ) {
+      errors.push(`${questionPrefix}: tempo de resposta inválido.`);
+    }
+
+    if (!validUnits.has(question.unit)) {
       errors.push(
-        `${context}: ${questionLabel} possui tempo de resposta inválido "${question.timeLimitSeconds}".`
+        `${questionPrefix}: unidade curricular inválida (${question.unit}).`,
       );
     }
 
-    if (question.options.length !== 5) {
+    if (!Array.isArray(question.options)) {
+      errors.push(`${questionPrefix}: options não é um array.`);
+      continue;
+    }
+
+    if (question.options.length !== EXPECTED_OPTIONS_PER_QUESTION) {
       errors.push(
-        `${context}: ${questionLabel} (${question.id}) deve possuir 5 alternativas; encontrado ${question.options.length}.`
+        `${questionPrefix}: esperado ${EXPECTED_OPTIONS_PER_QUESTION} alternativas; encontrado ${question.options.length}.`,
       );
     }
 
-    const correctOptions = question.options.filter(
-      (option) => option.isCorrect
-    );
+    const optionIds = new Set<string>();
+    let correctCount = 0;
 
-    if (correctOptions.length !== 1) {
-      errors.push(
-        `${context}: ${questionLabel} (${question.id}) deve possuir exatamente 1 alternativa correta; encontrado ${correctOptions.length}.`
-      );
-    }
-
-    question.options.forEach((option, optionIndex) => {
-      const optionLabel = `Alternativa ${optionIndex + 1} da questão ${position}`;
+    for (const [optionIndex, option] of question.options.entries()) {
+      const optionPrefix = `${questionPrefix}, alternativa ${optionIndex + 1}`;
 
       if (!option.id?.trim()) {
-        errors.push(`${context}: ${optionLabel} não possui ID.`);
+        errors.push(`${optionPrefix}: ID vazio.`);
       } else if (optionIds.has(option.id)) {
-        errors.push(
-          `${context}: ${optionLabel} usa o ID duplicado "${option.id}".`
-        );
+        errors.push(`${optionPrefix}: ID duplicado (${option.id}).`);
       } else {
         optionIds.add(option.id);
       }
 
       if (!option.text?.trim()) {
-        errors.push(`${context}: ${optionLabel} possui texto vazio.`);
+        errors.push(`${optionPrefix}: texto vazio.`);
       }
-    });
-  });
+
+      if (typeof option.isCorrect !== "boolean") {
+        errors.push(`${optionPrefix}: isCorrect precisa ser boolean.`);
+      } else if (option.isCorrect) {
+        correctCount++;
+      }
+    }
+
+    if (correctCount !== 1) {
+      errors.push(
+        `${questionPrefix}: deveria ter exatamente 1 alternativa correta; encontrado ${correctCount}.`,
+      );
+    }
+  }
 
   return errors;
 }
 
-export async function runQuestionSeeds(
-  sets: readonly QuestionSeedSet[] = registeredSets
+async function runQuestionSeeds(
+  sets: readonly QuestionSeedSet[] = registeredSets,
 ): Promise<SeedSetReport[]> {
+  const errors: string[] = [];
+  const setKeys = new Set<string>();
+  const globalQuestionIds = new Map<string, string>();
+  const globalOptionIds = new Map<string, string>();
+
+  console.log("\n========================================");
+  console.log("   PRÉ-VALIDAÇÃO DO BANCO DE QUESTÕES");
+  console.log("========================================\n");
+
+  if (sets.length !== EXPECTED_SET_COUNT) {
+    errors.push(
+      `Quantidade de conjuntos incorreta: esperado ${EXPECTED_SET_COUNT}, encontrado ${sets.length}.`,
+    );
+  }
+
+  // 1. Validação individual e global dos conteúdos.
+  for (const [index, set] of sets.entries()) {
+    errors.push(...validateQuestionSet(set, index));
+
+    const setKey = getSetKey(set);
+
+    if (setKeys.has(setKey)) {
+      errors.push(`Conjunto registrado mais de uma vez: ${setKey}.`);
+    } else {
+      setKeys.add(setKey);
+    }
+
+    if (!Array.isArray(set.questions)) {
+      continue;
+    }
+
+    for (const question of set.questions) {
+      if (question.id?.trim()) {
+        const previousSet = globalQuestionIds.get(question.id);
+
+        if (previousSet) {
+          errors.push(
+            `ID de questão duplicado globalmente: ${question.id} (${previousSet} e ${setKey}).`,
+          );
+        } else {
+          globalQuestionIds.set(question.id, setKey);
+        }
+      }
+
+      if (!Array.isArray(question.options)) {
+        continue;
+      }
+
+      for (const option of question.options) {
+        if (option.id?.trim()) {
+          const previousSet = globalOptionIds.get(option.id);
+
+          if (previousSet) {
+            errors.push(
+              `ID de alternativa duplicado globalmente: ${option.id} (${previousSet} e ${setKey}).`,
+            );
+          } else {
+            globalOptionIds.set(option.id, setKey);
+          }
+        }
+      }
+    }
+  }
+
+  const totalQuestions = sets.reduce(
+    (total, set) =>
+      total + (Array.isArray(set.questions) ? set.questions.length : 0),
+    0,
+  );
+
+  const totalOptions = sets.reduce(
+    (total, set) =>
+      total +
+      (Array.isArray(set.questions)
+        ? set.questions.reduce(
+            (sum, question) =>
+              sum +
+              (Array.isArray(question.options)
+                ? question.options.length
+                : 0),
+            0,
+          )
+        : 0),
+    0,
+  );
+
+  console.log(`Conjuntos registrados: ${sets.length}`);
+  console.log(`Questões encontradas: ${totalQuestions}`);
+  console.log(`Alternativas encontradas: ${totalOptions}`);
+  console.log(`IDs de questões únicos: ${globalQuestionIds.size}`);
+  console.log(`IDs de alternativas únicos: ${globalOptionIds.size}`);
+
+  if (errors.length > 0) {
+    console.error("\nERROS DE VALIDAÇÃO:");
+
+    for (const error of errors) {
+      console.error(`- ${error}`);
+    }
+
+    throw new Error(
+      `Pré-validação reprovada: ${errors.length} erro(s). Nenhuma questão foi importada.`,
+    );
+  }
+
+  console.log("\nConteúdo aprovado na pré-validação.");
+
+  // 2. Conferência de todas as associações no banco.
+  // Nenhuma gravação é realizada nesta etapa.
+  console.log("\nConferindo associações de matérias e séries no banco...");
+
+  const associationResults = await Promise.all(
+    sets.map(async (set) => {
+      const gradeSubject = await prisma.gradeSubject.findFirst({
+        where: {
+          grade: {
+            code: set.gradeCode,
+            stage: {
+              code: set.stageCode,
+            },
+          },
+          subject: {
+            code: set.subjectCode,
+          },
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      return {
+        key: getSetKey(set),
+        id: gradeSubject?.id ?? null,
+      };
+    }),
+  );
+
+  const associationMap = new Map<string, string>();
+
+  for (const association of associationResults) {
+    if (!association.id) {
+      errors.push(
+        `Associação não encontrada no banco: ${association.key}.`,
+      );
+    } else {
+      associationMap.set(association.key, association.id);
+    }
+  }
+
+  if (errors.length > 0) {
+    console.error("\nERROS NAS ASSOCIAÇÕES DO BANCO:");
+
+    for (const error of errors) {
+      console.error(`- ${error}`);
+    }
+
+    throw new Error(
+      `Pré-validação do banco reprovada: ${errors.length} erro(s). Nenhuma questão foi importada.`,
+    );
+  }
+
+    console.log(
+      `Todas as ${associationMap.size} associações foram encontradas.`,
+    );
+
+    // Modo de simulação: valida tudo, mas não grava no banco.
+    if (process.argv.includes("--dry-run")) {
+      console.log("\n========================================");
+      console.log("   SIMULAÇÃO CONCLUÍDA COM SUCESSO");
+      console.log("========================================");
+      console.log(`Conjuntos validados: ${sets.length}`);
+      console.log(`Questões verificadas: ${totalQuestions}`);
+      console.log(`Alternativas verificadas: ${totalOptions}`);
+      console.log("Nenhuma questão foi importada.");
+      return [];
+    }
+
+  // 3. Importação: só começa depois de todas as validações.
+  console.log("\n========================================");
+  console.log("   INICIANDO IMPORTAÇÃO DAS QUESTÕES");
+  console.log("========================================\n");
+
   const reports: SeedSetReport[] = [];
 
   for (const set of sets) {
-    const context = `${set.stageCode}/${set.gradeCode}/${set.subjectCode}`;
-    const errors = validateQuestionSet(set);
+    const key = getSetKey(set);
+    const gradeSubjectId = associationMap.get(key);
 
-    if (errors.length > 0) {
-      console.error(`\nConjunto inválido: ${context}`);
-      errors.forEach((error) => console.error(`- ${error}`));
-
-      reports.push({
-        stageCode: set.stageCode,
-        gradeCode: set.gradeCode,
-        subjectCode: set.subjectCode,
-        expected: 30,
-        loaded: 0,
-        active: 0,
-        invalid: errors.length,
-        errors,
-      });
-      continue;
+    if (!gradeSubjectId) {
+      throw new Error(`Associação não disponível durante a importação: ${key}`);
     }
 
-    const gradeSubject = await prisma.gradeSubject.findFirst({
-      where: {
-        grade: {
-          code: set.gradeCode,
-          stage: { code: set.stageCode },
-        },
-        subject: { code: set.subjectCode },
-      },
-    });
-
-    if (!gradeSubject) {
-      const error =
-        `${context}: associação entre etapa/ano/série e matéria não encontrada. ` +
-        "Execute primeiro o seed principal.";
-
-      console.error(`\nConjunto não carregado: ${context}`);
-      console.error(`- ${error}`);
-
-      reports.push({
-        stageCode: set.stageCode,
-        gradeCode: set.gradeCode,
-        subjectCode: set.subjectCode,
-        expected: 30,
-        loaded: 0,
-        active: 0,
-        invalid: 1,
-        errors: [error],
-      });
-      continue;
-    }
-
-    await prisma.$transaction(async (transaction) => {
+    // Cada conjunto é importado em uma transação própria.
+    // Um erro durante um conjunto desfaz as gravações daquele conjunto.
+    await prisma.$transaction(async (tx) => {
       for (const question of set.questions) {
-        await transaction.question.upsert({
-          where: { id: question.id },
+        await tx.question.upsert({
+          where: {
+            id: question.id,
+          },
           update: {
-            gradeSubjectId: gradeSubject.id,
-            unit: question.unit,
             statement: question.statement,
             explanation: question.explanation,
             difficulty: question.difficulty,
             timeLimitSeconds: question.timeLimitSeconds,
+            unit: question.unit,
+            gradeSubjectId,
             isActive: true,
           },
           create: {
             id: question.id,
-            gradeSubjectId: gradeSubject.id,
-            unit: question.unit,
             statement: question.statement,
             explanation: question.explanation,
             difficulty: question.difficulty,
             timeLimitSeconds: question.timeLimitSeconds,
+            unit: question.unit,
+            gradeSubjectId,
             isActive: true,
           },
         });
 
-        // Atualiza alternativas conhecidas sem excluir registros antigos.
-        // As alternativas antigas podem ter sido preservadas em snapshots de tentativas.
         for (const [index, option] of question.options.entries()) {
-          await transaction.answerOption.upsert({
-            where: { id: option.id },
+          const displayOrder = index + 1;
+
+          await tx.answerOption.upsert({
+            where: {
+              id: option.id,
+            },
             update: {
-              questionId: question.id,
               text: option.text,
               isCorrect: option.isCorrect,
-              displayOrder: index + 1,
+              displayOrder,
             },
             create: {
               id: option.id,
-              questionId: question.id,
               text: option.text,
               isCorrect: option.isCorrect,
-              displayOrder: index + 1,
+              displayOrder,
+              questionId: question.id,
             },
           });
         }
       }
     });
 
-    const active = await prisma.question.count({
-      where: {
-        gradeSubjectId: gradeSubject.id,
-        isActive: true,
-      },
-    });
-
     reports.push({
       stageCode: set.stageCode,
       gradeCode: set.gradeCode,
       subjectCode: set.subjectCode,
-      expected: 30,
-      loaded: set.questions.length,
-      active,
-      invalid: 0,
-      errors: [],
+      questions: set.questions.length,
+      options: set.questions.reduce(
+        (total, question) => total + question.options.length,
+        0,
+      ),
     });
 
     console.log(
-      `Conjunto carregado: ${context} | esperado=${30} carregado=${set.questions.length} ativo=${active} inválido=0`
+      `OK: ${key} — ${set.questions.length} questões importadas.`,
     );
   }
+
+  console.log("\n========================================");
+  console.log("   IMPORTAÇÃO CONCLUÍDA");
+  console.log("========================================");
+  console.log(`Conjuntos: ${reports.length}`);
+  console.log(`Questões: ${totalQuestions}`);
+  console.log(`Alternativas: ${totalOptions}`);
 
   return reports;
 }
 
-async function main() {
-  await runQuestionSeeds();
+async function main(): Promise<void> {
+  try {
+    await runQuestionSeeds();
+  } catch (error) {
+    console.error("\nFALHA NA IMPORTAÇÃO:");
+
+    if (error instanceof Error) {
+      console.error(error.message);
+    } else {
+      console.error(error);
+    }
+
+    process.exitCode = 1;
+  } finally {
+    await prisma.$disconnect();
+  }
 }
 
-main()
-  .catch((error) => {
-    console.error("Erro ao executar os seeds de questões:", error);
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+main();
