@@ -11,7 +11,8 @@ import educationRoutes from "./modules/education/education.routes.js";
 import attemptsRoutes from "./modules/attempts/attempts.routes.js";
 
 const app = Fastify({
-  logger: true
+  logger: true,
+  trustProxy: true,
 });
 
 // Registro dos plugins

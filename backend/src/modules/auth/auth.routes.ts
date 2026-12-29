@@ -8,6 +8,14 @@ import {
   deleteUserAccount,
 } from "./auth.service.js";
 
+const isProduction = process.env.NODE_ENV === "production";
+
+const authCookieOptions = {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: isProduction ? ("none" as const) : ("lax" as const),
+  path: "/",
+};
 
 const authRoutes: FastifyPluginAsync = async (fastify) => {
 
@@ -83,11 +91,8 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       );
 
       reply.setCookie("quiz_token", token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: 7 * 24 * 60 * 60
+        ...authCookieOptions,
+        maxAge: 7 * 24 * 60 * 60,
       });
 
       return reply.code(200).send({
@@ -105,9 +110,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
 
   //LOGOUT
   fastify.post("/logout", async (_request, reply) => {
-    reply.clearCookie("quiz_token", {
-        path: "/"
-    });
+    reply.clearCookie("quiz_token", authCookieOptions);
 
     return reply.code(200).send({
         message: "Logout realizado com sucesso!"
@@ -125,9 +128,7 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       const user = await getAuthenticatedUser(request.user.sub);
 
       if (!user) {
-        reply.clearCookie("quiz_token", {
-          path: "/"
-        });
+        reply.clearCookie("quiz_token", authCookieOptions);
 
         return reply.code(401).send({
           message: "Usuário não encontrado."
@@ -157,9 +158,7 @@ fastify.delete(
     try {
       await deleteUserAccount(request.user.sub);
 
-      reply.clearCookie("quiz_token", {
-        path: "/",
-      });
+      reply.clearCookie("quiz_token", authCookieOptions);
 
       return reply.code(200).send({
         message: "Conta excluída com sucesso.",

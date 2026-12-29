@@ -7,7 +7,7 @@ import type { FastifyPluginAsync } from "fastify";
 const secret = process.env.JWT_SECRET;
 
 if (!secret) {
-  throw new Error("JWT_SECRET não foi definida no arquivo .env");
+  throw new Error("A variável de ambiente JWT_SECRET não foi definida.");
 }
 
 const jwtPlugin: FastifyPluginAsync = async (fastify) => {
